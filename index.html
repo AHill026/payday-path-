@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10251f">
+<title>Payday Path — LedgerLoom Studio</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--bg:#0d1d18;--panel:#142b23;--panel2:#1b3b30;--line:#315044;--text:#f2f8f3;--muted:#a6c5b5;--green:#a8ddb9;--peach:#f2c2a8;--danger:#ffb4a2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:22px 18px 14px;max-width:1000px;margin:auto}header small{color:var(--muted);letter-spacing:.12em;font-weight:700}h1{margin:5px 0;font-size:28px}header p{margin:0;color:var(--muted)}
+nav{display:flex;gap:7px;overflow:auto;padding:8px 16px 14px;max-width:1000px;margin:auto;position:sticky;top:0;background:var(--bg);z-index:2}
+nav button{white-space:nowrap;background:#203b30;color:var(--muted);border:1px solid var(--line);padding:10px 13px;border-radius:12px;font-weight:650}
+nav button.active{background:var(--green);color:#10251f;border-color:var(--green)}
+main{max-width:1000px;margin:auto;padding:0 16px 40px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:16px;margin-bottom:12px}
+.hero{background:linear-gradient(135deg,#1b3b30,#244b3b);padding:20px}.muted{color:var(--muted)}.big{font-size:30px;font-weight:800;margin:5px 0 10px}.metric{font-size:23px;font-weight:750;margin-top:5px}
+h2{font-size:19px;margin:6px 0 14px}h3{font-size:15px;margin:0 0 8px}
+label{display:block;color:var(--muted);font-size:13px;margin:10px 0 5px}
+input,select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0d1d18;color:var(--text);font:inherit}
+button,.button{cursor:pointer;border:0;border-radius:10px;padding:11px 14px;background:var(--green);color:#10251f;font-weight:750;font:inherit}
+button.secondary{background:#254638;color:var(--text);border:1px solid var(--line)}
+button.danger{background:#4b2924;color:#ffd9cf}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.row.wrap{flex-wrap:wrap}.item{padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
+.pill{font-size:12px;padding:4px 8px;border-radius:30px;background:#254638;color:var(--green)}.good{color:var(--green)}.bad{color:var(--peach)}
+.progress{height:8px;border-radius:10px;background:#426554;overflow:hidden;margin:8px 0}.progress span{display:block;height:100%;background:var(--green)}
+form .actions{margin-top:14px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+small.note{color:var(--muted);line-height:1.5;display:block;margin-top:12px}
+footer{max-width:1000px;margin:auto;padding:15px 18px 30px;color:var(--muted);font-size:12px}
+.hidden{display:none!important}.empty{color:var(--muted);padding:12px 0}
+@media(min-width:700px){main{padding-top:8px}.hero .big{font-size:38px}}
+</style>
+</head>
+<body>
+<header><small>LEDGERLOOM STUDIO</small><h1>Payday Path</h1><p>Your money. Your plan. Your progress.</p></header>
+<nav id="nav"></nav><main id="app"></main>
+<footer>Payday Path MVP · Your entries are stored locally in this browser on this device. This is not a bank, credit bureau, lender, or financial adviser. Do not enter passwords, Social Security numbers, or full account numbers.</footer>
+<script>
+const $=s=>document.querySelector(s), money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(n)||0);
+const today=()=>new Date().toISOString().slice(0,10);
+const defaults={income:4000,frequency:'Monthly',alloc:{bills:1800,essentials:650,savings:300},transactions:[],bills:[],goals:[{id:1,name:'Emergency Fund',target:2000,saved:500}],credit:[],scoreNotes:[]};
+let data;try{data={...defaults,...JSON.parse(localStorage.getItem('paydayPathData')||'{}')};}catch{data={...defaults}}
+let page='Home';
+function save(){localStorage.setItem('paydayPathData',JSON.stringify(data));render()}
+const pages=['Home','Transactions','Bills','Paycheck','Savings','Credit Builder','Reports'];
+function nav(){ $('#nav').innerHTML=pages.map(p=>`<button class="${page===p?'active':''}" data-page="${p}">${p}</button>`).join('');$('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{page=b.dataset.page;render()})
+}
+function sum(arr,fn){return arr.reduce((s,x)=>s+fn(x),0)}
+function dashboard(){let inc=sum(data.transactions.filter(t=>t.type==='Income'),t=>+t.amount),spent=sum(data.transactions.filter(t=>t.type==='Expense'),t=>+t.amount),unpaid=sum(data.bills.filter(b=>!b.paid),b=>+b.amount),saved=sum(data.goals,g=>+g.saved),remaining=+data.income-(+data.alloc.bills||0)-(+data.alloc.essentials||0)-(+data.alloc.savings||0);
+return `<section class="card hero"><div class="muted">Available after planned allocations</div><div class="big">${money(remaining)}</div><div class="muted">Based on your paycheck plan</div></section>
+<div class="grid">
+<div class="card"><div class="muted">Tracked income</div><div class="metric">${money(inc)}</div></div>
+<div class="card"><div class="muted">Tracked spending</div><div class="metric">${money(spent)}</div></div>
+<div class="card"><div class="muted">Unpaid bills</div><div class="metric">${money(unpaid)}</div></div>
+<div class="card"><div class="muted">Savings recorded</div><div class="metric">${money(saved)}</div></div></div>
+<section class="card"><h2>Recent activity</h2>${data.transactions.slice(-5).reverse().map(t=>`<div class="item row"><div><b>${esc(t.name)}</b><div class="muted">${esc(t.category)} · ${t.date}</div></div><b class="${t.type==='Income'?'good':'bad'}">${t.type==='Income'?'+':'−'}${money(t.amount)}</b></div>`).join('')||'<div class="empty">Your transactions will appear here.</div>'}</section>
+<section class="card"><h2>Quick start</h2><div class="row wrap">${['Transactions','Bills','Paycheck','Savings','Credit Builder'].map(p=>`<button class="secondary" data-jump="${p}">${p}</button>`).join('')}</div></section>`}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&','<':'<','>':'>','"':'"',"'":'&#39;'}[c]))}
+function transactions(){return `<section class="card"><h2>Add transaction</h2><form id="tx"><label>Description</label><input name="name" required maxlength="60" placeholder="e.g. Groceries"><div class="two"><div><label>Type</label><select name="type"><option>Expense</option><option>Income</option></select></div><div><label>Amount ($)</label><input name="amount" type="number" min=".01" step=".01" required></div></div><label>Category</label><select name="category">${['Food','Housing','Transportation','Utilities','Entertainment','Health','Paycheck','Other'].map(x=>`<option>${x}</option>`).join('')}</select><label>Date</label><input name="date" type="date" value="${today()}" required><div class="actions"><button>Add transaction</button></div></form></section>
+<section class="card"><h2>Transaction history</h2>${data.transactions.slice().reverse().map(t=>`<div class="item row"><div><b>${esc(t.name)}</b><div class="muted">${esc(t.category)} · ${t.date} · ${t.type}</div></div><div class="row"><b class="${t.type==='Income'?'good':'bad'}">${t.type==='Income'?'+':'−'}${money(t.amount)}</b><button class="danger" data-delete-tx="${t.id}">Delete</button></div></div>`).join('')||'<div class="empty">No transactions yet.</div>'}</section>`}
+function bills(){return `<section class="card"><h2>Add a bill</h2><form id="bill"><label>Bill name</label><input name="name" required maxlength="60" placeholder="e.g. Electricity"><div class="two"><div><label>Amount ($)</label><input name="amount" type="number" min=".01" step=".01" required></div><div><label>Due date</label><input name="date" type="date" required></div></div><div class="actions"><button>Add bill</button></div></form></section><section class="card"><h2>Bill schedule</h2>${data.bills.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(b=>`<div class="item row"><div><b>${esc(b.name)}</b><div class="muted">Due ${b.date} · ${money(b.amount)}</div></div><div class="row"><label style="margin:0"><input type="checkbox" data-paid="${b.id}" ${b.paid?'checked':''} style="width:auto"> Paid</label><button class="danger" data-delete-bill="${b.id}">×</button></div></div>`).join('')||'<div class="empty">No bills added yet.</div>'}</section>`}
+function paycheck(){let r=+data.income-(+data.alloc.bills||0)-(+data.alloc.essentials||0)-(+data.alloc.savings||0);return `<section class="card"><h2>Paycheck planner</h2><form id="plan"><label>Planned take-home income ($)</label><input name="income" type="number" min="0" step=".01" value="${data.income}"><label>Pay frequency</label><select name="frequency">${['Weekly','Biweekly','Twice monthly','Monthly','Irregular'].map(x=>`<option ${data.frequency===x?'selected':''}>${x}</option>`).join('')}</select><label>Bills and debt ($)</label><input name="bills" type="number" min="0" step=".01" value="${data.alloc.bills}"><label>Essentials and everyday spending ($)</label><input name="essentials" type="number" min="0" step=".01" value="${data.alloc.essentials}"><label>Savings contribution ($)</label><input name="savings" type="number" min="0" step=".01" value="${data.alloc.savings}"><div class="actions"><button>Save plan</button></div></form><hr style="border-color:var(--line);margin:18px 0"><div class="muted">Remaining after allocations</div><div class="big ${r<0?'bad':'good'}">${money(r)}</div>${r<0?'<div class="bad">Your allocations exceed your planned income.</div>':'<div class="good">Your allocations fit within your planned income.</div>'}</section>`}
+function savings(){return `<section class="card"><h2>Create a savings goal</h2><form id="goal"><label>Goal name</label><input name="name" required maxlength="50" placeholder="e.g. Emergency fund"><div class="two"><div><label>Target ($)</label><input name="target" type="number" min=".01" step=".01" required></div><div><label>Already saved ($)</label><input name="saved" type="number" min="0" step=".01" value="0"></div></div><div class="actions"><button>Create goal</button></div></form></section><section class="card"><h2>Your goals</h2>${data.goals.map(g=>`<div class="item"><div class="row"><b>${esc(g.name)}</b><b>${Math.min(100,g.saved/g.target*100).toFixed(0)}%</b></div><div class="progress"><span style="width:${Math.min(100,g.saved/g.target*100)}%"></span></div><div class="row"><span class="muted">${money(g.saved)} saved of ${money(g.target)}</span><div class="row"><button data-add-goal="${g.id}" class="secondary">Add $25</button><button data-delete-goal="${g.id}" class="danger">×</button></div></div></div>`).join('')||'<div class="empty">No savings goals yet.</div>'}</section>`}
+function credit(){let cards=data.credit.filter(a=>['Credit card','Secured card'].includes(a.kind)),bal=sum(cards,a=>+a.balance),lim=sum(cards,a=>+a.limit),util=lim?bal/lim*100:0;return `<section class="card hero"><div class="muted">Tracked card utilization</div><div class="big">${lim?util.toFixed(1)+'%':'Not available'}</div><div class="muted">Balances ${money(bal)} · Limits ${money(lim)}</div><div class="progress"><span style="width:${Math.min(100,util)}%;background:${util>30?'var(--peach)':'var(--green)'}"></span></div><small class="note">Lower utilization is generally preferable. This is a manual calculation, not a credit-score prediction.</small></section>
+<section class="card"><h2>Add credit account</h2><form id="credit"><label>Nickname (no account numbers)</label><input name="name" required maxlength="50" placeholder="e.g. Secured card"><label>Account type</label><select name="kind">${['Secured card','Credit card','Credit-builder loan','Other installment loan'].map(x=>`<option>${x}</option>`).join('')}</select><div class="two"><div><label>Balance ($)</label><input name="balance" type="number" min="0" step=".01" value="0" required></div><div><label>Limit ($, cards only)</label><input name="limit" type="number" min="0" step=".01" value="0"></div></div><label>Next due date</label><input name="due" type="date"><div class="actions"><button>Add account</button></div></form></section>
+<section class="card"><h2>Credit accounts</h2>${data.credit.map(a=>`<div class="item row"><div><b>${esc(a.name)}</b><div class="muted">${a.kind} · Balance ${money(a.balance)} · Due ${a.due||'Not set'}</div></div><div class="row"><label style="margin:0"><input type="checkbox" data-credit-paid="${a.id}" ${a.paid?'checked':''} style="width:auto"> Paid</label><button class="danger" data-delete-credit="${a.id}">×</button></div></div>`).join('')||'<div class="empty">No accounts added.</div>'}</section>
+<section class="card"><h2>Credit habits checklist</h2>${['Pay at least the required amount by the due date','Keep card balances comfortably below limits','Review credit reports for errors','Confirm which bureaus receive account payment data'].map((x,i)=>`<div class="item"><label style="margin:0"><input type="checkbox" data-habit="${i}" ${data.habits?.[i]?'checked':''} style="width:auto"> ${x}</label></div>`).join('')}<p><a href="https://www.annualcreditreport.com/" target="_blank" rel="noopener" style="color:var(--green)">Official free credit reports ↗</a></p><small class="note">This tool does not contact lenders or credit bureaus, verify payments, or report payment history. A checked box is your own note, not proof of reporting.</small></section>`}
+function reports(){let inc=sum(data.transactions.filter(t=>t.type==='Income'),t=>+t.amount),exp=sum(data.transactions.filter(t=>t.type==='Expense'),t=>+t.amount);let cats=['Food','Housing','Transportation','Utilities','Entertainment','Health','Other'];return `<section class="card"><h2>Cash-flow summary</h2><div class="grid"><div><div class="muted">Income recorded</div><div class="metric good">${money(inc)}</div></div><div><div class="muted">Expenses recorded</div><div class="metric bad">${money(exp)}</div></div><div><div class="muted">Net tracked cash flow</div><div class="metric">${money(inc-exp)}</div></div></div></section><section class="card"><h2>Spending by category</h2>${cats.map(c=>{let v=sum(data.transactions.filter(t=>t.type==='Expense'&&t.category===c),t=>+t.amount);return v?`<div class="item"><div class="row"><b>${c}</b><b>${money(v)}</b></div><div class="progress"><span style="width:${exp?v/exp*100:0}%"></span></div></div>`:''}).join('')||'<div class="empty">Add expenses to see category reports.</div>'}<small class="note">Reports use all recorded transactions. Date filtering and export are planned improvements.</small></section><section class="card"><h2>Your data</h2><div class="row wrap"><button id="export" class="secondary">Download backup</button><button id="reset" class="danger">Erase local data</button></div><small class="note">Backup downloads a JSON file. Keep it somewhere private. Erasing local data cannot be undone.</small></section>`}
+function render(){nav();let views={'Home':dashboard,'Transactions':transactions,'Bills':bills,'Paycheck':paycheck,'Savings':savings,'Credit Builder':credit,'Reports':reports};$('#app').innerHTML=views[page]();
+$('#app').querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{page=b.dataset.jump;render()});
+const form=(id,fn)=>{let f=$('#'+id);if(f)f.onsubmit=e=>{e.preventDefault();fn(Object.fromEntries(new FormData(f)));}};
+form('tx',v=>{data.transactions.push({...v,id:Date.now(),amount:+v.amount});save()});
+form('bill',v=>{data.bills.push({...v,id:Date.now(),amount:+v.amount,paid:false});save()});
+form('plan',v=>{data.income=+v.income;data.frequency=v.frequency;data.alloc={bills:+v.bills,essentials:+v.essentials,savings:+v.savings};save()});
+form('goal',v=>{data.goals.push({...v,id:Date.now(),target:+v.target,saved:+v.saved});save()});
+form('credit',v=>{if(['Credit card','Secured card'].includes(v.kind)&&+v.limit<=0){alert('Please enter a credit limit for card accounts.');return}data.credit.push({...v,id:Date.now(),balance:+v.balance,limit:+v.limit,paid:false});save()});
+$('#app').querySelectorAll('[data-delete-tx]').forEach(b=>b.onclick=()=>{data.transactions=data.transactions.filter(x=>x.id!=b.dataset.deleteTx);save()});
+$('#app').querySelectorAll('[data-delete-bill]').forEach(b=>b.onclick=()=>{data.bills=data.bills.filter(x=>x.id!=b.dataset.deleteBill);save()});
+$('#app').querySelectorAll('[data-paid]').forEach(b=>b.onchange=()=>{let x=data.bills.find(x=>x.id==b.dataset.paid);x.paid=b.checked;save()});
+$('#app').querySelectorAll('[data-delete-goal]').forEach(b=>b.onclick=()=>{data.goals=data.goals.filter(x=>x.id!=b.dataset.deleteGoal);save()});
+$('#app').querySelectorAll('[data-add-goal]').forEach(b=>b.onclick=()=>{let x=data.goals.find(x=>x.id==b.dataset.addGoal);x.saved+=25;save()});
+$('#app').querySelectorAll('[data-credit-paid]').forEach(b=>b.onchange=()=>{let x=data.credit.find(x=>x.id==b.dataset.creditPaid);x.paid=b.checked;save()});
+$('#app').querySelectorAll('[data-delete-credit]').forEach(b=>b.onclick=()=>{data.credit=data.credit.filter(x=>x.id!=b.dataset.deleteCredit);save()});
+$('#app').querySelectorAll('[data-habit]').forEach(b=>b.onchange=()=>{data.habits=data.habits||[false,false,false,false];data.habits[+b.dataset.habit]=b.checked;localStorage.setItem('paydayPathData',JSON.stringify(data))});
+let ex=$('#export');if(ex)ex.onclick=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='payday-path-backup.json';a.click();URL.revokeObjectURL(a.href)};
+let reset=$('#reset');if(reset)reset.onclick=()=>{if(confirm('Erase all Payday Path data stored in this browser?')){localStorage.removeItem('paydayPathData');data={...defaults};save()}};
+}
+render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>
