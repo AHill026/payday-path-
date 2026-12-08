@@ -4,8 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#10251f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Payday Path">
 <title>Payday Path — LedgerLoom Studio</title>
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
 <style>
 :root{--bg:#0d1d18;--panel:#142b23;--panel2:#1b3b30;--line:#315044;--text:#f2f8f3;--muted:#a6c5b5;--green:#a8ddb9;--peach:#f2c2a8;--danger:#ffb4a2}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
@@ -38,9 +42,10 @@ footer{max-width:1000px;margin:auto;padding:15px 18px 30px;color:var(--muted);fo
 <footer>Payday Path MVP · Your entries are stored locally in this browser on this device. This is not a bank, credit bureau, lender, or financial adviser. Do not enter passwords, Social Security numbers, or full account numbers.</footer>
 <script>
 const $=s=>document.querySelector(s), money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(n)||0);
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 const defaults={income:4000,frequency:'Monthly',alloc:{bills:1800,essentials:650,savings:300},transactions:[],bills:[],goals:[{id:1,name:'Emergency Fund',target:2000,saved:500}],credit:[],scoreNotes:[]};
-let data;try{data={...defaults,...JSON.parse(localStorage.getItem('paydayPathData')||'{}')};}catch{data={...defaults}}
+const freshData=()=>JSON.parse(JSON.stringify(defaults));
+let data;try{data={...freshData(),...JSON.parse(localStorage.getItem('paydayPathData')||'{}')};}catch{data=freshData()}
 let page='Home';
 function save(){localStorage.setItem('paydayPathData',JSON.stringify(data));render()}
 const pages=['Home','Transactions','Bills','Paycheck','Savings','Credit Builder','Reports'];
@@ -56,7 +61,7 @@ return `<section class="card hero"><div class="muted">Available after planned al
 <div class="card"><div class="muted">Savings recorded</div><div class="metric">${money(saved)}</div></div></div>
 <section class="card"><h2>Recent activity</h2>${data.transactions.slice(-5).reverse().map(t=>`<div class="item row"><div><b>${esc(t.name)}</b><div class="muted">${esc(t.category)} · ${t.date}</div></div><b class="${t.type==='Income'?'good':'bad'}">${t.type==='Income'?'+':'−'}${money(t.amount)}</b></div>`).join('')||'<div class="empty">Your transactions will appear here.</div>'}</section>
 <section class="card"><h2>Quick start</h2><div class="row wrap">${['Transactions','Bills','Paycheck','Savings','Credit Builder'].map(p=>`<button class="secondary" data-jump="${p}">${p}</button>`).join('')}</div></section>`}
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&','<':'<','>':'>','"':'"',"'":'&#39;'}[c]))}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function transactions(){return `<section class="card"><h2>Add transaction</h2><form id="tx"><label>Description</label><input name="name" required maxlength="60" placeholder="e.g. Groceries"><div class="two"><div><label>Type</label><select name="type"><option>Expense</option><option>Income</option></select></div><div><label>Amount ($)</label><input name="amount" type="number" min=".01" step=".01" required></div></div><label>Category</label><select name="category">${['Food','Housing','Transportation','Utilities','Entertainment','Health','Paycheck','Other'].map(x=>`<option>${x}</option>`).join('')}</select><label>Date</label><input name="date" type="date" value="${today()}" required><div class="actions"><button>Add transaction</button></div></form></section>
 <section class="card"><h2>Transaction history</h2>${data.transactions.slice().reverse().map(t=>`<div class="item row"><div><b>${esc(t.name)}</b><div class="muted">${esc(t.category)} · ${t.date} · ${t.type}</div></div><div class="row"><b class="${t.type==='Income'?'good':'bad'}">${t.type==='Income'?'+':'−'}${money(t.amount)}</b><button class="danger" data-delete-tx="${t.id}">Delete</button></div></div>`).join('')||'<div class="empty">No transactions yet.</div>'}</section>`}
 function bills(){return `<section class="card"><h2>Add a bill</h2><form id="bill"><label>Bill name</label><input name="name" required maxlength="60" placeholder="e.g. Electricity"><div class="two"><div><label>Amount ($)</label><input name="amount" type="number" min=".01" step=".01" required></div><div><label>Due date</label><input name="date" type="date" required></div></div><div class="actions"><button>Add bill</button></div></form></section><section class="card"><h2>Bill schedule</h2>${data.bills.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(b=>`<div class="item row"><div><b>${esc(b.name)}</b><div class="muted">Due ${b.date} · ${money(b.amount)}</div></div><div class="row"><label style="margin:0"><input type="checkbox" data-paid="${b.id}" ${b.paid?'checked':''} style="width:auto"> Paid</label><button class="danger" data-delete-bill="${b.id}">×</button></div></div>`).join('')||'<div class="empty">No bills added yet.</div>'}</section>`}
@@ -84,7 +89,7 @@ $('#app').querySelectorAll('[data-credit-paid]').forEach(b=>b.onchange=()=>{let 
 $('#app').querySelectorAll('[data-delete-credit]').forEach(b=>b.onclick=()=>{data.credit=data.credit.filter(x=>x.id!=b.dataset.deleteCredit);save()});
 $('#app').querySelectorAll('[data-habit]').forEach(b=>b.onchange=()=>{data.habits=data.habits||[false,false,false,false];data.habits[+b.dataset.habit]=b.checked;localStorage.setItem('paydayPathData',JSON.stringify(data))});
 let ex=$('#export');if(ex)ex.onclick=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='payday-path-backup.json';a.click();URL.revokeObjectURL(a.href)};
-let reset=$('#reset');if(reset)reset.onclick=()=>{if(confirm('Erase all Payday Path data stored in this browser?')){localStorage.removeItem('paydayPathData');data={...defaults};save()}};
+let reset=$('#reset');if(reset)reset.onclick=()=>{if(confirm('Erase all Payday Path data stored in this browser?')){localStorage.removeItem('paydayPathData');data=freshData();save()}};
 }
 render();
 if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
