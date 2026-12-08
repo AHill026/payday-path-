@@ -1,0 +1,187 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const Security = require('../security.js');
+
+function fixture() {
+  return {
+    income: 2400,
+    frequency: 'Biweekly',
+    alloc: { bills: 900, essentials: 400, savings: 150 },
+    transactions: [{
+      id: 'untrusted-transaction-id',
+      name: 'Paycheck',
+      type: 'Income',
+      amount: 1200,
+      category: 'Paycheck',
+      date: '2026-12-01'
+    }],
+    bills: [{
+      id: 'untrusted-bill-id',
+      name: 'Electricity',
+      amount: 90,
+      date: '2026-12-15',
+      paid: false
+    }],
+    goals: [{
+      id: 'untrusted-goal-id',
+      name: 'Emergency fund',
+      target: 2000,
+      saved: 350
+    }],
+    credit: [{
+      id: 'untrusted-credit-id',
+      name: 'Secured card',
+      kind: 'Secured card',
+      balance: 80,
+      limit: 500,
+      due: '2026-12-20',
+      paid: false
+    }],
+    habits: [true, false, true, false]
+  };
+}
+
+function versionOne(data) {
+  return JSON.stringify({
+    format: 'payday-path-backup',
+    version: 1,
+    exportedAt: '2026-12-08T12:00:00.000Z',
+    data: data
+  });
+}
+
+test('PP-SEC-T01: Version 1 backup imports and regenerates IDs', function () {
+  const restored = Security.parseBackupText(versionOne(fixture()));
+  assert.equal(restored.transactions.length, 1);
+  assert.equal(restored.transactions[0].name, 'Paycheck');
+  assert.match(restored.transactions[0].id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.notEqual(restored.transactions[0].id, 'untrusted-transaction-id');
+});
+
+test('PP-SEC-T02: legacy raw JSON backup imports', function () {
+  const restored = Security.parseBackupText(JSON.stringify(fixture()));
+  assert.equal(restored.frequency, 'Biweekly');
+  assert.equal(restored.bills[0].name, 'Electricity');
+  assert.match(restored.bills[0].id, /^[0-9a-f-]{36}$/);
+});
+
+test('PP-SEC-T03: malicious transaction ID is discarded', function () {
+  const raw = fixture();
+  raw.transactions[0].id = 'x" onmouseover="alert(1)';
+  const restored = Security.parseBackupText(JSON.stringify(raw));
+  assert.notEqual(restored.transactions[0].id, raw.transactions[0].id);
+  assert.equal(Security.isCanonicalUuidV4(restored.transactions[0].id), true);
+});
+
+test('PP-SEC-T04: malicious bill ID is discarded', function () {
+  const raw = fixture();
+  raw.bills[0].id = '"><svg onload=alert(1)>';
+  const restored = Security.parseBackupText(JSON.stringify(raw));
+  assert.notEqual(restored.bills[0].id, raw.bills[0].id);
+  assert.equal(Security.isCanonicalUuidV4(restored.bills[0].id), true);
+});
+
+test('PP-SEC-T05: malicious savings goal ID is discarded', function () {
+  const raw = fixture();
+  raw.goals[0].id = '" autofocus onfocus="alert(1)';
+  const restored = Security.parseBackupText(JSON.stringify(raw));
+  assert.notEqual(restored.goals[0].id, raw.goals[0].id);
+  assert.equal(Security.isCanonicalUuidV4(restored.goals[0].id), true);
+});
+
+test('PP-SEC-T06: malicious credit-account ID is discarded', function () {
+  const raw = fixture();
+  raw.credit[0].id = '</button><script>alert(1)</script>';
+  const restored = Security.parseBackupText(JSON.stringify(raw));
+  assert.notEqual(restored.credit[0].id, raw.credit[0].id);
+  assert.equal(Security.isCanonicalUuidV4(restored.credit[0].id), true);
+});
+
+test('PP-SEC-T07: duplicate imported IDs are replaced with unique IDs per collection', function () {
+  const raw = fixture();
+  raw.transactions.push({ ...raw.transactions[0], name: 'Second transaction' });
+  raw.bills.push({ ...raw.bills[0], name: 'Second bill' });
+  raw.goals.push({ ...raw.goals[0], name: 'Second goal' });
+  raw.credit.push({ ...raw.credit[0], name: 'Second credit account' });
+  const restored = Security.parseBackupText(JSON.stringify(raw));
+  for (const collection of ['transactions', 'bills', 'goals', 'credit']) {
+    const ids = restored[collection].map(function (record) { return record.id; });
+    assert.equal(new Set(ids).size, ids.length, collection + ' IDs must be unique');
+    assert.ok(ids.every(Security.isCanonicalUuidV4));
+  }
+});
+
+test('PP-SEC-T08: deleting one record leaves other collection records unchanged', function () {
+  const records = [{ id: 'a', value: 1 }, { id: 'b', value: 2 }, { id: 'c', value: 3 }];
+  const result = Security.removeRecordById(records, 'b');
+  assert.deepEqual(result, [{ id: 'a', value: 1 }, { id: 'c', value: 3 }]);
+  assert.equal(records.length, 3);
+});
+
+test('PP-SEC-T09: malformed JSON is rejected without mutating existing data', function () {
+  const existing = { marker: 'preserve-me' };
+  const before = JSON.stringify(existing);
+  assert.throws(function () { Security.parseBackupText('{"transactions":['); });
+  assert.equal(JSON.stringify(existing), before);
+});
+
+test('PP-SEC-T10: storage write failure returns the previous in-memory state', function () {
+  const previous = { transactions: [{ id: 'old' }] };
+  const next = { transactions: [{ id: 'new' }] };
+  const storage = {
+    setItem: function () { throw new Error('synthetic storage failure'); }
+  };
+  const result = Security.persistData(storage, 'paydayPathData', next, previous);
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.data, previous);
+  assert.notEqual(result.data, previous);
+});
+
+test('PP-SEC-T11: unusual text is escaped in text and attribute contexts', function () {
+  const payload = '\"><img src=x onerror=alert(1)>&';
+  const expected = '&quot;&gt;&lt;img src=x onerror=alert(1)&gt;&amp;';
+  assert.equal(Security.escapeHtmlText(payload), expected);
+  assert.equal(Security.escapeHtmlAttribute(payload), expected);
+});
+
+test('PP-SEC-T12: valid backup restore preserves supported financial values', function () {
+  const raw = fixture();
+  const restored = Security.parseBackupText(versionOne(raw));
+  assert.equal(restored.income, 2400);
+  assert.equal(restored.frequency, 'Biweekly');
+  assert.deepEqual(restored.alloc, { bills: 900, essentials: 400, savings: 150 });
+  assert.equal(restored.transactions[0].amount, 1200);
+  assert.equal(restored.transactions[0].date, '2026-12-01');
+  assert.equal(restored.bills[0].paid, false);
+  assert.equal(restored.goals[0].saved, 350);
+  assert.equal(restored.credit[0].kind, 'Secured card');
+  assert.equal(restored.credit[0].balance, 80);
+  assert.equal(restored.habits[0], true);
+});
+
+test('UUID generation uses crypto.randomUUID when available', function () {
+  const id = '123e4567-e89b-42d3-a456-426614174000';
+  assert.equal(Security.generateUuidV4(new Set(), { randomUUID: function () { return id; } }), id);
+});
+
+test('UUID fallback uses getRandomValues and sets v4 version and variant bits', function () {
+  const provider = {
+    getRandomValues: function (bytes) {
+      bytes.fill(0);
+      return bytes;
+    }
+  };
+  assert.equal(Security.generateUuidV4(new Set(), provider), '00000000-0000-4000-8000-000000000000');
+});
+
+test('secure UUID generation fails closed when no cryptographic provider exists', function () {
+  assert.throws(function () { Security.generateUuidV4(new Set(), null); }, /Secure UUID generation is unavailable/);
+});
+
+test('backup validation rejects invalid record structures', function () {
+  const raw = fixture();
+  raw.transactions[0].date = '2026-02-31';
+  assert.throws(function () { Security.parseBackupText(JSON.stringify(raw)); }, /transactions collection is invalid/);
+});
