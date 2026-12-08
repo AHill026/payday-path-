@@ -1,0 +1,8 @@
+{
+  "name": "payday-path",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "test:security": "node --test tests/security.test.js"
+  }
+}
