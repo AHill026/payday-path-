@@ -2,8 +2,23 @@
   "name": "Payday Path by LedgerLoom Studio",
   "short_name": "Payday Path",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#0d1d18",
   "theme_color": "#10251f",
-  "description": "A personal paycheck and budgeting organizer."
+  "description": "A personal paycheck and budgeting organizer.",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
 }
