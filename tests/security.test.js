@@ -211,3 +211,26 @@ test('approved page views expose their primary controls and do not claim externa
   assert.ok(html.includes('data-goal-move'));
   assert.ok(html.includes('does not contact lenders or credit bureaus'));
 });
+
+test('manual credit score snapshots and payment records survive validated backups', function () {
+  const raw = fixture();
+  raw.scoreNotes = [{ id: 'untrusted-score-id', score: 640, target: 760, date: '2026-12-08' }];
+  raw.creditPayments = [{ id: 'untrusted-payment-id', accountName: 'Secured card', amount: 35, date: '2026-12-07', status: 'Paid', note: 'Synthetic test note' }];
+  const restored = Security.parseBackupText(JSON.stringify(raw));
+  assert.equal(restored.scoreNotes[0].score, 640);
+  assert.equal(restored.scoreNotes[0].target, 760);
+  assert.ok(Security.isCanonicalUuidV4(restored.scoreNotes[0].id));
+  assert.equal(restored.creditPayments[0].accountName, 'Secured card');
+  assert.equal(restored.creditPayments[0].amount, 35);
+  assert.equal(restored.creditPayments[0].status, 'Paid');
+  assert.ok(Security.isCanonicalUuidV4(restored.creditPayments[0].id));
+});
+
+test('credit score and payment backup records reject invalid ranges and statuses', function () {
+  const raw = fixture();
+  raw.scoreNotes = [{ score: 900, target: 760, date: '2026-12-08' }];
+  assert.throws(function () { Security.parseBackupText(JSON.stringify(raw)); }, /scoreNotes collection is invalid/);
+  raw.scoreNotes = [{ score: 640, target: 760, date: '2026-12-08' }];
+  raw.creditPayments = [{ accountName: 'Card', amount: 35, date: '2026-12-07', status: 'Guaranteed' }];
+  assert.throws(function () { Security.parseBackupText(JSON.stringify(raw)); }, /creditPayments collection is invalid/);
+});
