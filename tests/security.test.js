@@ -185,3 +185,27 @@ test('backup validation rejects invalid record structures', function () {
   raw.transactions[0].date = '2026-02-31';
   assert.throws(function () { Security.parseBackupText(JSON.stringify(raw)); }, /transactions collection is invalid/);
 });
+
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+test('Payday Path inline application script parses without syntax errors', function () {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const scripts = Array.from(html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi))
+    .map(function (match) { return match[1]; })
+    .filter(function (source) { return source.includes('const $=s=>document.querySelector(s)'); });
+  assert.equal(scripts.length, 1, 'expected exactly one inline application script');
+  assert.doesNotThrow(function () { new vm.Script(scripts[0]); });
+});
+
+test('approved page views expose their primary controls and do not claim external credit verification', function () {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  for (const marker of ['function dashboard()', 'function transactions()', 'function bills()', 'function savings()', 'function credit()']) {
+    assert.ok(html.includes(marker), 'missing page implementation: ' + marker);
+  }
+  assert.ok(html.includes('id="tx-filter"'));
+  assert.ok(html.includes('data-bill-filter'));
+  assert.ok(html.includes('data-goal-move'));
+  assert.ok(html.includes('does not contact lenders or credit bureaus'));
+});
