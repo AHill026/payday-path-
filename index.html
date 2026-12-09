@@ -281,13 +281,20 @@ if(syncBank)syncBank.onclick=async()=>{
       const record={id:Security.createRecordId(data.transactions),name,type,amount,category,date:t.date};
       data.transactions.push(record);idMap[t.transaction_id]=record.id;imported++;changed=true;
     }
-    try{localStorage.setItem(mapKey,JSON.stringify(idMap));}catch{throw new Error('Could not save Plaid transaction references. Free up browser storage and try again.');}
     if(changed){
-      const persisted=Security.persistData(localStorage,DATA_KEY,data,lastPersistedData);
-      if(!persisted.ok){data=persisted.data;throw new Error('Could not save imported transactions to this device. Your previous ledger was preserved.');}
-      lastPersistedData=Security.cloneData(data);
+      const previousData=localStorage.getItem(DATA_KEY);
+      const previousMap=localStorage.getItem(mapKey);
+      try{
+        localStorage.setItem(DATA_KEY,JSON.stringify(data));
+        localStorage.setItem(mapKey,JSON.stringify(idMap));
+        lastPersistedData=Security.cloneData(data);
+      }catch(storageError){
+        try{if(previousData===null)localStorage.removeItem(DATA_KEY);else localStorage.setItem(DATA_KEY,previousData);}catch{}
+        try{if(previousMap===null)localStorage.removeItem(mapKey);else localStorage.setItem(mapKey,previousMap);}catch{}
+        data=Security.cloneData(lastPersistedData);
+        throw new Error('Could not safely save imported transactions and their Plaid references. Your previous ledger was preserved.');
+      }
     }
-    render();
     const refreshedSummary=$('#bank-sync-summary');
     if(refreshedSummary)refreshedSummary.textContent='Sync complete: '+imported+' new transactions imported, '+updated+' updated, '+removed.size+' removed.'+(payload.has_more?' More transactions are available; sync again to continue.':'');
   }catch(error){const refreshedSummary=$('#bank-sync-summary');if(refreshedSummary)refreshedSummary.textContent=error.message||'Transaction sync failed.';}
