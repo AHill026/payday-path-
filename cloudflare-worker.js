@@ -7,6 +7,18 @@ const SUPABASE_JWKS_URL = SUPABASE_URL + "/auth/v1/.well-known/jwks.json";
 let jwksCache = null;
 let jwksFetchedAt = 0;
 
+function isAllowedOrigin(origin) {
+  if (origin === ALLOWED_ORIGIN) return true;
+  if (typeof origin !== "string") return false;
+  try {
+    const parsed = new URL(origin);
+    if (parsed.protocol !== "https:" || parsed.origin !== origin) return false;
+    const projectHost = "payday-path-sandbox-preview.pages.dev";
+    return parsed.hostname === projectHost || parsed.hostname.endsWith("." + projectHost);
+  } catch {
+    return false;
+  }
+}
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -136,7 +148,7 @@ async function handle(request, env) {
     "Vary": "Origin"
   };
   if (request.method === "OPTIONS") {
-    return new Response(null, { status: origin === ALLOWED_ORIGIN ? 204 : 403, headers: origin === ALLOWED_ORIGIN ? cors : {} });
+    return new Response(null, { status: isAllowedOrigin(origin) ? 204 : 403, headers: isAllowedOrigin(origin) ? cors : {} });
   }
   if (request.method === "GET" && url.pathname === "/health") {
     return new Response(JSON.stringify({
@@ -148,11 +160,11 @@ async function handle(request, env) {
       authConfigured: true
     }), { headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" } });
   }
-  if (origin !== ALLOWED_ORIGIN) {
+  if (!isAllowedOrigin(origin)) {
     return new Response(JSON.stringify({ error: "Origin not allowed" }), { status: 403, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
   }
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  if (!["/api/create_link_token", "/api/exchange_public_token", "/api/transactions/sync"].includes(url.pathname)) {
+  if (!["/api/create_link_token", "/api/exchange_public_token", "/api/transactions/sync", "/api/transactions/ack"].includes(url.pathname)) {
     return json({ error: "Not found" }, 404);
   }
   let userId;
@@ -193,12 +205,61 @@ async function handle(request, env) {
       return json({ error: "Could not exchange the Plaid public token", code: error.code || "EXCHANGE_FAILED" }, 502);
     }
   }
+  if (url.pathname === "/api/transactions/ack") {
+    try {
+      const body = await request.json();
+      const updates = body && body.cursor_updates;
+      if (!Array.isArray(updates) || updates.length < 1 || updates.length > 20) {
+        return json({ error: "Between 1 and 20 cursor updates are required" }, 400);
+      }
+      const seen = new Set();
+      for (const update of updates) {
+        if (
+          !update ||
+          typeof update.item_id !== "string" ||
+          update.item_id.length < 1 ||
+          update.item_id.length > 128 ||
+          seen.has(update.item_id) ||
+          !(update.previous_cursor === null || (typeof update.previous_cursor === "string" && update.previous_cursor.length <= 8192)) ||
+          typeof update.next_cursor !== "string" ||
+          update.next_cursor.length < 1 ||
+          update.next_cursor.length > 8192
+        ) return json({ error: "Invalid cursor update" }, 400);
+        seen.add(update.item_id);
+      }
+      let acknowledged = 0;
+      for (const update of updates) {
+        const current = await env.PLAID_DB.prepare(
+          "SELECT cursor FROM plaid_items WHERE id = ? AND user_id = ?"
+        ).bind(update.item_id, userId).first();
+        if (!current) return json({ error: "A bank connection was not found for this account" }, 404);
+        if (current.cursor === update.next_cursor) {
+          acknowledged += 1;
+          continue;
+        }
+        if (current.cursor !== update.previous_cursor) {
+          return json({ error: "A sync checkpoint changed before acknowledgment; safely sync again", acknowledged }, 409);
+        }
+        const result = await env.PLAID_DB.prepare(
+          "UPDATE plaid_items SET cursor = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ? AND cursor IS ?"
+        ).bind(update.next_cursor, update.item_id, userId, update.previous_cursor).run();
+        if (!result.meta || result.meta.changes !== 1) {
+          return json({ error: "A sync checkpoint changed before acknowledgment; safely sync again", acknowledged }, 409);
+        }
+        acknowledged += 1;
+      }
+      return json({ ok: true, acknowledged });
+    } catch (error) {
+      return json({ error: "Could not acknowledge Sandbox sync checkpoints", code: error.code || "ACK_FAILED" }, 502);
+    }
+  }
   if (url.pathname === "/api/transactions/sync") {
     try {
       const items = await env.PLAID_DB.prepare("SELECT id, access_token_ciphertext, access_token_iv, cursor FROM plaid_items WHERE user_id = ? ORDER BY created_at").bind(userId).all();
       if (!items.results.length) return json({ error: "No Sandbox bank connection exists for this account" }, 404);
       const combined = { added: [], modified: [], removed: [] };
       let pendingMore = false;
+      const cursorUpdates = [];
       for (const item of items.results) {
         const accessToken = await decryptToken(env, item.access_token_ciphertext, item.access_token_iv);
         let cursor = item.cursor || undefined;
@@ -216,7 +277,7 @@ async function handle(request, env) {
           pages += 1;
         }
         pendingMore = pendingMore || hasMore;
-        await env.PLAID_DB.prepare("UPDATE plaid_items SET cursor = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ?").bind(cursor || null, item.id, userId).run();
+        if (cursor && cursor !== item.cursor) cursorUpdates.push({ item_id: item.id, previous_cursor: item.cursor || null, next_cursor: cursor });
       }
       const safe = list => list.map(t => ({
         transaction_id: t.transaction_id,
@@ -235,7 +296,8 @@ async function handle(request, env) {
         added: safe(combined.added),
         modified: safe(combined.modified),
         removed: combined.removed.map(t => ({ transaction_id: t.transaction_id })),
-        has_more: pendingMore
+        has_more: pendingMore,
+        cursor_updates: cursorUpdates
       });
     } catch (error) {
       return json({ error: "Could not retrieve Sandbox transactions", code: error.code || "SYNC_FAILED" }, 502);
@@ -246,7 +308,15 @@ async function handle(request, env) {
 export default {
   async fetch(request, env) {
     try {
-      return await handle(request, env);
+      const response = await handle(request, env);
+      const origin = request.headers.get("Origin");
+      if (isAllowedOrigin(origin) && response.headers.get("Access-Control-Allow-Origin")) {
+        const headers = new Headers(response.headers);
+        headers.set("Access-Control-Allow-Origin", origin);
+        headers.set("Vary", "Origin");
+        return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+      }
+      return response;
     } catch {
       return new Response(JSON.stringify({ error: "Internal server error" }), {
         status: 500,

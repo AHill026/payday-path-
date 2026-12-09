@@ -243,6 +243,7 @@ if(connectBank)connectBank.onclick=async()=>{
 const syncBank=$('#sync-bank');
 if(syncBank)syncBank.onclick=async()=>{
   const summary=$('#bank-sync-summary');syncBank.disabled=true;summary.textContent='Syncing your Sandbox transactions…';
+  let localSaveCompleted=false;
   try{
     const current=await supabaseClient.auth.getSession();
     const accessToken=current.data.session?.access_token;
@@ -295,10 +296,24 @@ if(syncBank)syncBank.onclick=async()=>{
         throw new Error('Could not safely save imported transactions and their Plaid references. Your previous ledger was preserved.');
       }
     }
+    localSaveCompleted=true;
+    const updates=payload.cursor_updates||[];
+    if(updates.length){
+      const latest=await supabaseClient.auth.getSession();
+      const bearer=latest.data.session?.access_token;
+      if(!bearer)throw new Error('Your transactions were saved locally, but your session expired before the sync checkpoint could be acknowledged. Sync again safely.');
+      const ack=await fetch('https://payday-path-api.hillaaron895.workers.dev/api/transactions/ack',{method:'POST',headers:{'Authorization':'Bearer '+bearer,'Content-Type':'application/json'},body:JSON.stringify({cursor_updates:updates})});
+      const ackResult=await ack.json();
+      if(!ack.ok)throw new Error('Your transactions were saved locally, but the sync checkpoint was not confirmed. Sync again safely. '+(ackResult.error||''));
+    }
     const refreshedSummary=$('#bank-sync-summary');
     if(refreshedSummary)refreshedSummary.textContent='Sync complete: '+imported+' new transactions imported, '+updated+' updated, '+removed.size+' removed.'+(payload.has_more?' More transactions are available; sync again to continue.':'');
-  }catch(error){const refreshedSummary=$('#bank-sync-summary');if(refreshedSummary)refreshedSummary.textContent=error.message||'Transaction sync failed.';}
-  finally{const refreshedButton=$('#sync-bank');if(refreshedButton)refreshedButton.disabled=false;}
+  }catch(error){
+    const refreshedSummary=$('#bank-sync-summary');
+    if(refreshedSummary)refreshedSummary.textContent=(localSaveCompleted?'Transactions were saved locally. ':'')+(error.message||'Transaction sync failed.');
+  }finally{
+    const refreshedButton=$('#sync-bank');if(refreshedButton)refreshedButton.disabled=false;
+  }
 };
 let ex=$('#export');if(ex)ex.onclick=()=>{const backup={format:'payday-path-backup',version:1,exportedAt:new Date().toISOString(),data};let blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='payday-path-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 let restore=$('#restore'), restoreFile=$('#restore-file');if(restore&&restoreFile){restore.onclick=()=>restoreFile.click();restoreFile.onchange=async()=>{const file=restoreFile.files?.[0];if(!file)return;if(file.size>2*1024*1024){alert('Backup file is too large (maximum 2 MB).');restoreFile.value='';return;}try{const restored=Security.parseBackupText(await file.text());if(!confirm('This will replace the data currently stored in this browser with the contents of this backup. Continue?'))return;data=restored;if(!save())return;alert('Backup restored. Review your information to confirm it looks correct.');}catch(e){alert('Could not restore this file. Choose a valid Payday Path JSON backup. Your existing data has not been replaced.');}finally{restoreFile.value='';}}}
