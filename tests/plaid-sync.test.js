@@ -94,11 +94,11 @@ async function setup({ items, plaidHandler }) {
   };
   vm.runInNewContext(transformed, context);
   const env = { PLAID_CLIENT_ID: 'test-client', PLAID_SECRET: secret, PLAID_DB: db };
-  const call = async (route, body) => {
+  const call = async (route, body, origin = 'https://payday-path-iphone-test.payday-path-sandbox-preview.pages.dev') => {
     const request = new Request('https://worker.test' + route, {
       method: 'POST',
       headers: {
-        Origin: 'https://payday-path-iphone-test.payday-path-sandbox-preview.pages.dev',
+        Origin: origin,
         Authorization: 'Bearer ' + auth.token,
         'Content-Type': 'application/json'
       },
@@ -207,4 +207,9 @@ test('CORS permits only the live origin and the configured Pages project preview
   });
   const allowed = await state.call('/api/transactions/sync');
   assert.equal(allowed.headers.get('Access-Control-Allow-Origin'), 'https://payday-path-iphone-test.payday-path-sandbox-preview.pages.dev');
+  const live = await state.call('/api/transactions/sync', {}, 'https://ahill026.github.io');
+  assert.equal(live.headers.get('Access-Control-Allow-Origin'), 'https://ahill026.github.io');
+  const attacker = await state.call('/api/transactions/sync', {}, 'https://payday-path-sandbox-preview.pages.dev.attacker.example');
+  assert.equal(attacker.status, 403);
+  assert.equal(attacker.headers.get('Access-Control-Allow-Origin'), null);
 });
