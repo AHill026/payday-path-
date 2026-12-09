@@ -8,7 +8,7 @@
   const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
   const FREQUENCIES = ['Weekly', 'Biweekly', 'Twice monthly', 'Monthly', 'Irregular'];
   const ACCOUNT_KINDS = ['Secured card', 'Credit card', 'Credit-builder loan', 'Other installment loan'];
-  const COLLECTIONS = ['transactions', 'bills', 'goals', 'credit'];
+  const COLLECTIONS = ['transactions', 'bills', 'goals', 'credit', 'scoreNotes', 'creditPayments'];
 
   function isRecord(value) {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -122,10 +122,18 @@
       (record.paid === undefined || typeof record.paid === 'boolean');
   }
 
+  function validScoreNote(record) {
+    return isRecord(record) && Number.isInteger(Number(record.score)) && Number(record.score) >= 300 && Number(record.score) <= 850 && Number.isInteger(Number(record.target)) && Number(record.target) >= 300 && Number(record.target) <= 850 && isValidDate(record.date);
+  }
+
+  function validCreditPayment(record) {
+    return isRecord(record) && validName(record.accountName, 50) && isPositiveNumber(record.amount) && isValidDate(record.date) && ['Paid', 'Scheduled', 'Missed'].includes(record.status) && (record.note === undefined || (typeof record.note === 'string' && record.note.length <= 120));
+  }
+
   function validateBackupStructure(raw) {
     if (!isRecord(raw)) throw new Error('Backup data must be a JSON object.');
 
-    const recognized = ['income', 'frequency', 'alloc', 'transactions', 'bills', 'goals', 'credit', 'habits'];
+    const recognized = ['income', 'frequency', 'alloc', 'transactions', 'bills', 'goals', 'credit', 'scoreNotes', 'creditPayments', 'habits'];
     if (!recognized.some(function (key) { return Object.prototype.hasOwnProperty.call(raw, key); })) {
       throw new Error('Backup does not contain a recognized Payday Path data field.');
     }
@@ -149,7 +157,9 @@
       transactions: validTransaction,
       bills: validBill,
       goals: validGoal,
-      credit: validCredit
+      credit: validCredit,
+      scoreNotes: validScoreNote,
+      creditPayments: validCreditPayment
     };
     COLLECTIONS.forEach(function (key) {
       if (raw[key] === undefined) return;
@@ -186,6 +196,7 @@
       }],
       credit: [],
       scoreNotes: [],
+      creditPayments: [],
       habits: [false, false, false, false]
     };
   }
@@ -262,13 +273,21 @@
           due: isValidDate(record.due) ? record.due : '',
           paid: record.paid === true
         };
+      },
+      scoreNotes: function (record, id) {
+        return { id: id, score: Number(record.score), target: Number(record.target), date: record.date };
+      },
+      creditPayments: function (record, id) {
+        return { id: id, accountName: textValue(record.accountName, 50), amount: Number(record.amount), date: record.date, status: record.status, note: textValue(record.note, 120) };
       }
     };
     const validators = {
       transactions: validTransaction,
       bills: validBill,
       goals: validGoal,
-      credit: validCredit
+      credit: validCredit,
+      scoreNotes: validScoreNote,
+      creditPayments: validCreditPayment
     };
 
     COLLECTIONS.forEach(function (key) {
