@@ -207,7 +207,7 @@ if(connectBank)connectBank.onclick=async()=>{
     const current=await supabaseClient.auth.getSession();
     const accessToken=current.data.session?.access_token;
     if(!accessToken)throw new Error('Your session expired. Sign in again.');
-    const response=await fetch('https://payday-path-api.hillaaron895.workers.dev/api/create_link_token',{method:'POST',headers:{'Authorization':'Bearer '+accessToken,'Content-Type':'application/json'}});
+    const response=await fetch('/api/create_link_token',{method:'POST',headers:{'Authorization':'Bearer '+accessToken,'Content-Type':'application/json'}});
     const payload=await response.json();
     if(!response.ok)throw new Error(payload.error||'Could not start Plaid Link.');
     if(!window.Plaid||typeof window.Plaid.create!=='function')throw new Error('Plaid Link did not load. Check your connection and reload.');
@@ -219,7 +219,7 @@ if(connectBank)connectBank.onclick=async()=>{
           const latest=await supabaseClient.auth.getSession();
           const bearer=latest.data.session?.access_token;
           if(!bearer)throw new Error('Your session expired. Sign in again.');
-          const exchange=await fetch('https://payday-path-api.hillaaron895.workers.dev/api/exchange_public_token',{
+          const exchange=await fetch('/api/exchange_public_token',{
             method:'POST',
             headers:{'Authorization':'Bearer '+bearer,'Content-Type':'application/json'},
             body:JSON.stringify({public_token:publicToken,institution_name:metadata?.institution?.name||null})
@@ -248,7 +248,7 @@ if(syncBank)syncBank.onclick=async()=>{
     const current=await supabaseClient.auth.getSession();
     const accessToken=current.data.session?.access_token;
     if(!accessToken)throw new Error('Your session expired. Sign in again.');
-    const response=await fetch('https://payday-path-api.hillaaron895.workers.dev/api/transactions/sync',{method:'POST',headers:{'Authorization':'Bearer '+accessToken,'Content-Type':'application/json'}});
+    const response=await fetch('/api/transactions/sync',{method:'POST',headers:{'Authorization':'Bearer '+accessToken,'Content-Type':'application/json'}});
     const payload=await response.json();
     if(!response.ok)throw new Error(payload.error||'Could not sync Sandbox transactions.');
     const mapKey='paydayPathPlaidIds:'+session.user.id;
@@ -302,7 +302,7 @@ if(syncBank)syncBank.onclick=async()=>{
       const latest=await supabaseClient.auth.getSession();
       const bearer=latest.data.session?.access_token;
       if(!bearer)throw new Error('Your transactions were saved locally, but your session expired before the sync checkpoint could be acknowledged. Sync again safely.');
-      const ack=await fetch('https://payday-path-api.hillaaron895.workers.dev/api/transactions/ack',{method:'POST',headers:{'Authorization':'Bearer '+bearer,'Content-Type':'application/json'},body:JSON.stringify({cursor_updates:updates})});
+      const ack=await fetch('/api/transactions/ack',{method:'POST',headers:{'Authorization':'Bearer '+bearer,'Content-Type':'application/json'},body:JSON.stringify({cursor_updates:updates})});
       const ackResult=await ack.json();
       if(!ack.ok)throw new Error('Your transactions were saved locally, but the sync checkpoint was not confirmed. Sync again safely. '+(ackResult.error||''));
     }
