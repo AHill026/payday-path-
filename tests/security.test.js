@@ -192,11 +192,13 @@ const vm = require('node:vm');
 
 test('Payday Path inline application script parses without syntax errors', function () {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  const scripts = Array.from(html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi))
-    .map(function (match) { return match[1]; })
-    .filter(function (source) { return source.includes('const $=s=>document.querySelector(s)'); });
-  assert.equal(scripts.length, 1, 'expected exactly one inline application script');
-  assert.doesNotThrow(function () { new vm.Script(scripts[0]); });
+  const externalTag = '<script src="./security.js"></script>';
+  const start = html.indexOf('<script>', html.indexOf(externalTag) + externalTag.length);
+  const end = html.indexOf('</script>', start);
+  assert.ok(start >= 0 && end > start, 'expected an inline application script');
+  const source = html.slice(start + '<script>'.length, end);
+  assert.ok(source.includes('const $=s=>document.querySelector(s)'));
+  assert.doesNotThrow(function () { new vm.Script(source); });
 });
 
 test('approved page views expose their primary controls and do not claim external credit verification', function () {
