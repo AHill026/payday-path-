@@ -110,6 +110,28 @@ async function setup({ items, plaidHandler }) {
   return { call, db };
 }
 
+test('Link token creation includes the registered Sandbox OAuth redirect URI', async () => {
+  let capturedPath = null;
+  let capturedPayload = null;
+  const state = await setup({
+    items: [],
+    plaidHandler: async (path, payload) => {
+      capturedPath = path;
+      capturedPayload = payload;
+      return new Response(JSON.stringify({
+        link_token: 'link-sandbox-test',
+        expiration: '2026-12-10T21:00:00Z'
+      }), { status: 200 });
+    }
+  });
+  const result = await state.call('/api/create_link_token');
+  assert.equal(result.status, 200);
+  assert.equal(capturedPath, '/link/token/create');
+  assert.equal(capturedPayload.redirect_uri, 'https://payday-path-iphone-test.payday-path-sandbox-preview.pages.dev/');
+  assert.equal(capturedPayload.user.client_user_id, '123e4567-e89b-42d3-a456-426614174000');
+  assert.equal(result.body.link_token, 'link-sandbox-test');
+});
+
 test('sync stages cursor until browser persistence acknowledgment', async () => {
   const state = await setup({
     items: [{ id: 'item-a', access_token: 'access-a', cursor: null }],
