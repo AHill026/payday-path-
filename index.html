@@ -103,7 +103,9 @@ const esc=Security.escapeHtmlText, escAttr=Security.escapeHtmlAttribute;
 const freshData=Security.freshData;
 let data;try{data=Security.normalizeData(JSON.parse(localStorage.getItem(DATA_KEY)||'{}'));}catch{data=Security.freshData()}
 let lastPersistedData=Security.cloneData(data);
-let page='Home';
+const PLAID_PENDING_LINK_TOKEN_KEY = 'paydayPathPlaidPendingLinkToken:' + session.user.id;
+const hasPlaidOAuthReturn = new URLSearchParams(location.search).has('oauth_state_id');
+let page = hasPlaidOAuthReturn ? 'Bank Connections' : 'Home';
 let txFilters={search:'',type:'All',category:'All',from:'',to:''};
 let billFilter='All';
 function save(){const result=Security.persistData(localStorage,DATA_KEY,data,lastPersistedData);if(!result.ok){data=result.data;alert('Payday Path could not save this change. Your browser storage may be full or unavailable. Your previous saved data has been restored.');render();return false;}lastPersistedData=Security.cloneData(data);render();return true;}
@@ -200,6 +202,65 @@ $('#app').querySelectorAll('[data-delete-goal]').forEach(b=>b.onclick=()=>{data.
 $('#app').querySelectorAll('[data-credit-paid]').forEach(b=>b.onchange=()=>{let x=data.credit.find(x=>x.id==b.dataset.creditPaid);x.paid=b.checked;save()});
 $('#app').querySelectorAll('[data-delete-credit]').forEach(b=>b.onclick=()=>{data.credit=Security.removeRecordById(data.credit,b.dataset.deleteCredit);save()});
 $('#app').querySelectorAll('[data-habit]').forEach(b=>b.onchange=()=>{data.habits=data.habits||[false,false,false,false];const index=+b.dataset.habit;data.habits[index]=b.checked;save();});
+async function exchangePlaidPublicToken(publicToken, metadata, status) {
+  try {
+    const latest = await supabaseClient.auth.getSession();
+    const bearer = latest.data.session?.access_token;
+    if (!bearer) throw new Error('Your session expired. Sign in again.');
+    const exchange = await fetch('/api/exchange_public_token', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + bearer, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ public_token: publicToken, institution_name: metadata?.institution?.name || null })
+    });
+    const result = await exchange.json();
+    if (!exchange.ok) throw new Error(result.error || 'Could not save this connection.');
+    status.textContent = 'Sandbox bank connected. Select Sync Sandbox transactions to import test activity.';
+  } catch (error) {
+    status.textContent = error.message || 'Connection could not be saved.';
+  } finally {
+    try { localStorage.removeItem(PLAID_PENDING_LINK_TOKEN_KEY); } catch {}
+    if (new URLSearchParams(location.search).has('oauth_state_id')) {
+      history.replaceState(null, '', location.pathname);
+    }
+  }
+}
+function createPlaidHandler(linkToken, receivedRedirectUri, status) {
+  const config = {
+    token: linkToken,
+    onSuccess: (publicToken, metadata) => exchangePlaidPublicToken(publicToken, metadata, status),
+    onExit: (error, metadata) => {
+      if (error) status.textContent = 'Plaid Link closed: ' + (error.display_message || error.error_message || 'Please try again.');
+      else if (metadata?.status === 'user_cancelled') status.textContent = 'Connection cancelled.';
+      else status.textContent = 'Plaid Link closed. You can try again when ready.';
+      try { localStorage.removeItem(PLAID_PENDING_LINK_TOKEN_KEY); } catch {}
+      if (new URLSearchParams(location.search).has('oauth_state_id')) {
+        history.replaceState(null, '', location.pathname);
+      }
+    }
+  };
+  if (receivedRedirectUri) config.receivedRedirectUri = receivedRedirectUri;
+  return window.Plaid.create(config);
+}
+async function resumePlaidOAuth() {
+  if (!hasPlaidOAuthReturn) return;
+  const status = $('#bank-status');
+  const pendingLinkToken = localStorage.getItem(PLAID_PENDING_LINK_TOKEN_KEY);
+  if (!pendingLinkToken) {
+    status.textContent = 'Plaid returned to Payday Path, but this Link session could not be recovered. Start a new bank connection.';
+    history.replaceState(null, '', location.pathname);
+    return;
+  }
+  if (!window.Plaid || typeof window.Plaid.create !== 'function') {
+    status.textContent = 'Plaid Link did not load. Reload Payday Path to resume your bank connection.';
+    return;
+  }
+  try {
+    status.textContent = 'Resuming your secure bank authorization…';
+    createPlaidHandler(pendingLinkToken, window.location.href, status).open();
+  } catch (error) {
+    status.textContent = error.message || 'Could not resume the Plaid OAuth session. Start a new connection.';
+  }
+}
 const connectBank=$('#connect-bank');
 if(connectBank)connectBank.onclick=async()=>{
   const status=$('#bank-status');connectBank.disabled=true;status.textContent='Preparing secure Plaid Sandbox connection…';
@@ -211,34 +272,13 @@ if(connectBank)connectBank.onclick=async()=>{
     const payload=await response.json();
     if(!response.ok)throw new Error(payload.error||'Could not start Plaid Link.');
     if(!window.Plaid||typeof window.Plaid.create!=='function')throw new Error('Plaid Link did not load. Check your connection and reload.');
-    const handler=window.Plaid.create({
-      token:payload.link_token,
-      onSuccess:async(publicToken,metadata)=>{
-        status.textContent='Securely saving your Sandbox connection…';
-        try{
-          const latest=await supabaseClient.auth.getSession();
-          const bearer=latest.data.session?.access_token;
-          if(!bearer)throw new Error('Your session expired. Sign in again.');
-          const exchange=await fetch('/api/exchange_public_token',{
-            method:'POST',
-            headers:{'Authorization':'Bearer '+bearer,'Content-Type':'application/json'},
-            body:JSON.stringify({public_token:publicToken,institution_name:metadata?.institution?.name||null})
-          });
-          const result=await exchange.json();
-          if(!exchange.ok)throw new Error(result.error||'Could not save this connection.');
-          status.textContent='Sandbox bank connected. Select Sync Sandbox transactions to import test activity.';
-        }catch(error){status.textContent=error.message||'Connection could not be saved.';}
-      },
-      onExit:(error,metadata)=>{
-        if(error)status.textContent='Plaid Link closed: '+(error.display_message||error.error_message||'Please try again.');
-        else if(metadata?.status==='user_cancelled')status.textContent='Connection cancelled.';
-        else status.textContent='Plaid Link closed. You can try again when ready.';
-      }
-    });
-    handler.open();
+    localStorage.setItem(PLAID_PENDING_LINK_TOKEN_KEY, payload.link_token);
+    createPlaidHandler(payload.link_token, null, status).open();
     status.textContent='Plaid Link is ready. Complete the Sandbox connection in the secure Plaid window.';
-  }catch(error){status.textContent=error.message||'Could not start the Sandbox connection.';}
-  finally{connectBank.disabled=false;}
+  }catch(error){
+    try { localStorage.removeItem(PLAID_PENDING_LINK_TOKEN_KEY); } catch {}
+    status.textContent=error.message||'Could not start the Sandbox connection.';
+  }finally{connectBank.disabled=false;}
 };
 const syncBank=$('#sync-bank');
 if(syncBank)syncBank.onclick=async()=>{
@@ -320,6 +360,7 @@ let restore=$('#restore'), restoreFile=$('#restore-file');if(restore&&restoreFil
 let reset=$('#reset');if(reset)reset.onclick=()=>{if(confirm('Erase all Payday Path data stored in this browser?')){localStorage.removeItem(DATA_KEY);data=freshData();save()}};
 }
 render();
+if (hasPlaidOAuthReturn) resumePlaidOAuth();
 if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();
 </script></body></html>
