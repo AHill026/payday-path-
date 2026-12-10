@@ -1,4 +1,4 @@
-const CACHE_NAME = 'payday-path-v2';
+const CACHE_NAME = 'payday-path-v3';
 const APP_SHELL = [
   './',
   './index.html',
