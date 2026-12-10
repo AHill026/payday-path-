@@ -1,4 +1,6 @@
 const PLAID_BASE = "https://sandbox.plaid.com";
+// Must match the exact redirect URI registered in the Plaid Dashboard for Sandbox OAuth.
+const PLAID_REDIRECT_URI = "https://payday-path-iphone-test.payday-path-sandbox-preview.pages.dev/";
 const ALLOWED_ORIGIN = "https://ahill026.github.io";
 const SUPABASE_URL = "https://dvqxaiatokaaxczprhim.supabase.co";
 const SUPABASE_ISSUER = SUPABASE_URL + "/auth/v1";
@@ -181,7 +183,8 @@ async function handle(request, env) {
         products: ["transactions"],
         transactions: { days_requested: 90 },
         country_codes: ["US"],
-        language: "en"
+        language: "en",
+        redirect_uri: PLAID_REDIRECT_URI
       });
       return json({ link_token: data.link_token, expiration: data.expiration });
     } catch (error) {
