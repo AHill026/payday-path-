@@ -39,7 +39,7 @@ No paid services or deployment have been initiated by this package build.
 
 ## Optional passkey sign-in (test branch)
 - The test branch includes optional Supabase Auth passkey registration, sign-in, listing, and removal using WebAuthn.
-- The browser SDK is pinned to @supabase/supabase-js 2.105.0 and explicitly opts in to the experimental passkey API.
+- The browser SDK is pinned to @supabase/supabase-js 2.120.0 and explicitly opts in to the experimental passkey API.
 - Supabase Dashboard setup is still required: Authentication → Passkeys must be enabled, and the relying-party ID/origin must match the exact HTTPS test deployment hostname. Do not change the relying-party ID after enrolling credentials; doing so invalidates existing passkeys.
 - Passkeys may invoke Face ID, Touch ID, a device PIN, or a security key depending on the authenticator. Payday Path does not collect face images or biometric templates.
 - Email/password and phone sign-in remain available as fallback methods. Passkey support is experimental and has not been certified for production use.
