@@ -36,3 +36,11 @@ No paid services or deployment have been initiated by this package build.
 - JSON restore accepts version 1 Payday Path backups and legacy raw JSON data objects; imported values are normalized before replacing current local data.
 - Project Lead-reported manual regression checks completed successfully on 2026-12-08: iPhone responsive layout, general functionality, JSON backup download, backup restoration, preservation of existing data, rejection of malformed JSON, and the Credit Builder credit-card report hyperlink opening an external credit-card company destination. The external link is a navigation reference only; it does not establish a Payday Path integration with the card issuer, access to credit reports, payment reporting, or credit-bureau connectivity. These are functional checks, not a security certification or production-readiness approval.
 - Storage writes now return an explicit success/failure result. Backup restoration reports success only after persistence succeeds; if the write fails, the prior in-memory data is restored. Credit-habits checklist updates use the same guarded save path and revert the checkbox state if persistence fails.
+
+## Optional passkey sign-in (test branch)
+- The test branch includes optional Supabase Auth passkey registration, sign-in, listing, and removal using WebAuthn.
+- The browser SDK is pinned to @supabase/supabase-js 2.105.0 and explicitly opts in to the experimental passkey API.
+- Supabase Dashboard setup is still required: Authentication → Passkeys must be enabled, and the relying-party ID/origin must match the exact HTTPS test deployment hostname. Do not change the relying-party ID after enrolling credentials; doing so invalidates existing passkeys.
+- Passkeys may invoke Face ID, Touch ID, a device PIN, or a security key depending on the authenticator. Payday Path does not collect face images or biometric templates.
+- Email/password and phone sign-in remain available as fallback methods. Passkey support is experimental and has not been certified for production use.
+- No Supabase dashboard settings, production configuration, paid services, or production deployment are changed by this source-code implementation.
