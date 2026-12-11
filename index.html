@@ -71,7 +71,16 @@ async function signInWithPasskey(statusElement) {
     if (result.error) throw result.error;
     location.reload();
   } catch (error) {
-    statusElement.textContent = error && error.message ? error.message : "Passkey sign-in failed. Use another sign-in method.";
+    const code = error && (error.code || error.error_code);
+    if (code === "webauthn_credential_not_found") {
+      statusElement.textContent = "No passkey is registered for this account on this website yet. Sign in with email or phone, then create one in Security.";
+    } else if (code === "passkey_disabled") {
+      statusElement.textContent = "Passkeys are not enabled for this project yet. Check Supabase Authentication → Passkeys.";
+    } else if (error && error.name === "NotAllowedError") {
+      statusElement.textContent = "Passkey sign-in was cancelled or no matching passkey was available. You can still sign in with email or phone.";
+    } else {
+      statusElement.textContent = error && error.message ? error.message : "Passkey sign-in failed. Use another sign-in method.";
+    }
     if (button) button.disabled = false;
   }
 }
@@ -79,7 +88,7 @@ function renderAuth(mode = "signin", message = "", method = "email") {
   $("#nav").innerHTML = "";
   $("#auth-status").innerHTML = "";
   if (method === "phone") {
-    $("#app").innerHTML = '<section class="card hero"><h2>Sign in with your phone</h2><p class="muted">Sign in or create a Payday Path account with a verified phone number.</p><div id="phone-auth-step"></div><p id="auth-message" class="muted" role="status"></p><button type="button" class="secondary" id="auth-email-toggle">Use email and password instead</button><button type="button" class="secondary" id="auth-passkey">Sign in with Face ID / passkey</button><small class="note">Phone sign-in uses a one-time code. Test numbers use a fixed code configured in Supabase and do not send SMS.</small></section>';
+    $("#app").innerHTML = '<section class="card hero"><h2>Sign in with your phone</h2><p class="muted">Sign in or create a Payday Path account with a verified phone number.</p><div id="phone-auth-step"></div><p id="auth-message" class="muted" role="status"></p><button type="button" class="secondary" id="auth-email-toggle">Use email and password instead</button><button type="button" class="secondary" id="auth-passkey">Sign in with an existing passkey</button><small class="note">Passkey sign-in works only after you register one while signed in. If this is your first time, use email or phone sign-in, then create your passkey in Security. Phone test numbers use a fixed code configured in Supabase.</small></section>';
     const status = $("#auth-message");
     let pendingPhone = "";
     function showPhoneRequest() {
@@ -135,7 +144,7 @@ function renderAuth(mode = "signin", message = "", method = "email") {
     passkeyButton.onclick = () => signInWithPasskey(status);
     return;
   }
-  $("#app").innerHTML = '<section class="card hero"><h2>Secure sign in</h2><p class="muted">Sign in to keep your Payday Path data separated by account and authorize your own Sandbox bank connections.</p><form id="auth-form"><label>Email address</label><input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"><label>Password</label><input name="password" type="password" autocomplete="' + (mode === "signup" ? "new-password" : "current-password") + '" minlength="8" required><div class="actions"><button id="auth-submit">' + (mode === "signup" ? "Create free account" : "Sign in") + '</button></div></form><p id="auth-message" class="muted" role="status"></p><button type="button" class="secondary" id="auth-toggle">' + (mode === "signup" ? "Already have an account? Sign in" : "New to Payday Path? Create an account") + '</button><button type="button" class="secondary" id="auth-phone-toggle">Sign in with phone</button><button type="button" class="secondary" id="auth-passkey">Sign in with Face ID / passkey</button><small class="note">Authentication is provided by Supabase. Payday Path does not receive or store your Supabase password.</small></section>';
+  $("#app").innerHTML = '<section class="card hero"><h2>Secure sign in</h2><p class="muted">Sign in to keep your Payday Path data separated by account and authorize your own Sandbox bank connections.</p><form id="auth-form"><label>Email address</label><input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"><label>Password</label><input name="password" type="password" autocomplete="' + (mode === "signup" ? "new-password" : "current-password") + '" minlength="8" required><div class="actions"><button id="auth-submit">' + (mode === "signup" ? "Create free account" : "Sign in") + '</button></div></form><p id="auth-message" class="muted" role="status"></p><button type="button" class="secondary" id="auth-toggle">' + (mode === "signup" ? "Already have an account? Sign in" : "New to Payday Path? Create an account") + '</button><button type="button" class="secondary" id="auth-phone-toggle">Sign in with phone</button><button type="button" class="secondary" id="auth-passkey">Sign in with an existing passkey</button><small class="note">Passkey sign-in works only after you register one while signed in. If this is your first time, sign in with email or phone, then open Security and create your passkey.</small></section>';
   const status = $("#auth-message");
   if (message) status.textContent = message;
   const passkeyButton = $("#auth-passkey");
@@ -328,13 +337,28 @@ function render(){nav();let views={'Home':dashboard,'Transactions':transactions,
   register.onclick=async()=>{
    register.disabled=true;status.textContent='Waiting for your device to create a passkey…';
    try{
-    if(!supabaseClient.auth.registerPasskey)throw new Error('Passkey API unavailable. Confirm the deployed Supabase SDK version.');
+    const current=await supabaseClient.auth.getSession();
+    if(current.error)throw current.error;
+    if(!current.data.session||!current.data.session.user){
+     status.textContent='Your session is missing or expired. Sign in with email or phone first; then return to Security to create a passkey.';
+     renderAuth('signin',status.textContent);
+     return;
+    }
+    if(current.data.session.user.is_anonymous){
+     throw new Error('Passkey registration requires a confirmed, non-anonymous account. Link and confirm an email or phone first.');
+    }
+    if(!supabaseClient.auth.registerPasskey)throw new Error('Passkey registration API is unavailable in this SDK build. Update the app and try again.');
     const created=await supabaseClient.auth.registerPasskey();
     if(created.error)throw created.error;
-    status.textContent='Passkey registered successfully. You can now use it to sign in.';
+    status.textContent='Passkey registered successfully with Supabase. Refreshing your registered passkeys…';
     await loadPasskeys();
-   }catch(error){status.textContent=error.message||'Passkey registration failed. Confirm Supabase Passkeys and relying-party settings.';}
-   finally{register.disabled=!passkeyAvailable();}
+   }catch(error){
+    const code=error&&(error.code||error.error_code);
+    if(code==='passkey_disabled')status.textContent='Supabase has passkey authentication disabled. Enable it in Authentication → Passkeys.';
+    else if(code==='webauthn_credential_exists')status.textContent='This passkey is already registered to this account. Check the registered passkey list below.';
+    else if(error&&error.name==='NotAllowedError')status.textContent='Passkey creation was cancelled or blocked by the browser. Open this preview in Safari and try again.';
+    else status.textContent=error&&error.message?error.message:'Passkey registration failed. Check the Supabase relying-party settings and try again.';
+   }finally{register.disabled=!passkeyAvailable();}
   };
   loadPasskeys();
  }
