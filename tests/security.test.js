@@ -332,6 +332,6 @@ test('PP-CLOUD-T02: browser cloud sync uses authenticated Supabase APIs and neve
   assert.ok(html.includes('p_expected_version:cloudVersion'));
   assert.ok(html.includes('cloudSyncBlocked=true'));
   assert.match(html, /localStorage/);
-  assert.doesNotMatch(html, /postgresql:\\/\\//i);
-  assert.doesNotMatch(html, /DATABASE_URL|DIRECT_URL/);
+  assert.ok(!html.toLowerCase().includes('postgresql://'));
+  assert.ok(!html.includes('DATABASE_URL') && !html.includes('DIRECT_URL'));
 });
