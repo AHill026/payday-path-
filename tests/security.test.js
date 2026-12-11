@@ -259,6 +259,22 @@ test('baseline browser security headers are configured for the Pages deployment'
   ]) assert.ok(headers.includes(directive), 'missing security header: ' + directive);
 });
 
+
+test('password recovery is driven by the early Supabase PASSWORD_RECOVERY event, not URL markers', function () {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const clientInit = html.indexOf('const supabaseClient = window.supabase.createClient');
+  const recoveryListener = html.indexOf('supabaseClient.auth.onAuthStateChange((event, session) =>');
+  const sessionRead = html.indexOf('await supabaseClient.auth.getSession()');
+  assert.ok(clientInit >= 0 && recoveryListener > clientInit, 'recovery listener must be registered after client creation');
+  assert.ok(sessionRead > recoveryListener, 'recovery listener must be registered before session initialization is awaited');
+  assert.ok(html.includes('if (event === "PASSWORD_RECOVERY")'), 'recovery event must be captured');
+  assert.ok(html.includes('recoverySession = session'), 'the verified recovery session must be retained');
+  assert.ok(html.includes('if (recoveryScreenReady) renderRecovery(recoverySession)'), 'late recovery events must render the recovery screen');
+  assert.ok(html.includes('if (recoverySession) { renderRecovery(recoverySession); return; }'), 'early recovery events must render after initialization');
+  assert.ok(html.includes('auth.updateUser({ password: values.password })'), 'password update must use the recovery session');
+  assert.ok(!html.includes('const recoveryRequested ='), 'recovery rendering must not depend on URL markers that PKCE may remove');
+});
+
 test('optional passkey registration and sign-in are distinct, guarded flows with recovery guidance', function () {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   assert.ok(html.includes('@supabase/supabase-js@2.120.0'));
@@ -277,6 +293,6 @@ test('optional passkey registration and sign-in are distinct, guarded flows with
   assert.ok(html.includes('id="auth-submit" type="button"'), 'login must not expose a native submit button to autofill-triggered form submission');
   assert.ok(html.includes('$("#auth-form").onsubmit = (event) => {'), 'native form submission must always be cancelled');
   assert.ok(html.includes('$("#auth-submit").onclick = async () => {'), 'authentication must run only from the explicit button click');
-  assert.ok(html.includes('Your saved password was filled in. Review it, then tap Sign in to continue.'));
+  assert.ok(html.includes('Your saved password is filled in. Tap Sign in to continue.'));
   assert.ok(html.includes('if (event === "SIGNED_OUT") location.reload()'), 'signed-in state listener must not force a page refresh');
 });
