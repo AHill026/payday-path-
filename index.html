@@ -343,10 +343,19 @@ async function initializeCloudData(){
       lastPersistedData=Security.cloneData(data);
     }else{
       const seeded=await supabaseClient.rpc('save_my_financial_data',{p_data:data,p_expected_version:0});
-      if(seeded.error)throw seeded.error;
-      const row=Array.isArray(seeded.data)?seeded.data[0]:seeded.data;
-      cloudVersion=Number(row&&row.saved_version);
-      if(!Number.isSafeInteger(cloudVersion)||cloudVersion<1)throw new Error('The initial cloud save returned an invalid version.');
+      if(seeded.error){
+        const raced=await supabaseClient.from('user_financial_data').select('data,version').maybeSingle();
+        if(raced.error||!raced.data)throw seeded.error;
+        data=Security.normalizeData(raced.data.data);
+        cloudVersion=Number(raced.data.version);
+        if(!Number.isSafeInteger(cloudVersion)||cloudVersion<1)throw new Error('The existing cloud record version is invalid.');
+        localStorage.setItem(DATA_KEY,JSON.stringify(data));
+        lastPersistedData=Security.cloneData(data);
+      }else{
+        const row=Array.isArray(seeded.data)?seeded.data[0]:seeded.data;
+        cloudVersion=Number(row&&row.saved_version);
+        if(!Number.isSafeInteger(cloudVersion)||cloudVersion<1)throw new Error('The initial cloud save returned an invalid version.');
+      }
     }
     cloudSyncReady=true;
     cloudSyncBlocked=false;
