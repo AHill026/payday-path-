@@ -298,11 +298,14 @@ test('optional passkey registration and sign-in are distinct, guarded flows with
 });
 
 
-test('Apple OAuth sign-in is available from email and phone authentication screens', function () {
+test('phone authentication is the default and email remains the backup while Apple is deferred', function () {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  assert.ok(html.includes('id="auth-apple"'), 'Apple sign-in control should be present');
-  assert.ok(html.includes('provider: "apple"'), 'Apple must use Supabase Apple OAuth provider');
-  assert.ok(html.includes('signInWithOAuth({'), 'Apple sign-in must use Supabase OAuth');
-  assert.ok(html.includes('options: { redirectTo: location.origin + location.pathname }'), 'OAuth must return to the current allowed preview origin');
-  assert.ok(html.includes('$("#auth-apple").onclick = () => signInWithApple(status);'), 'Apple button must invoke the OAuth handler');
+  assert.ok(html.includes('function renderAuth(mode = "signin", message = "", method = "phone")'), 'phone authentication must be the default sign-in screen');
+  assert.ok(html.includes('id="auth-email-toggle"'), 'phone screen must offer email/password as a backup');
+  assert.ok(html.includes('id="auth-phone-toggle"'), 'email screen must retain a route back to phone sign-in');
+  assert.ok(html.includes('Apple sign-in is planned but not enabled yet.'), 'Apple must be clearly marked as pending');
+  assert.ok(!html.includes('id="auth-apple"'), 'no active Apple sign-in control may be shown before provider setup');
+  assert.ok(!html.includes('signInWithOAuth({'), 'deferred Apple OAuth must not be callable from the sign-in UI');
+  assert.ok(html.includes('signInWithPassword({ email: values.email.trim(), password: values.password })'), 'email/password backup must remain functional');
+  assert.ok(html.includes('renderAuth(mode === "signup" ? "signin" : "signup", "", "email")'), 'email signup/sign-in toggle must stay on the email method');
 });
