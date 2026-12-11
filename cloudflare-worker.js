@@ -1,6 +1,6 @@
 const PLAID_BASE = "https://sandbox.plaid.com";
 // Must match the exact redirect URI registered in the Plaid Dashboard for Sandbox OAuth.
-const PLAID_REDIRECT_URI = "https://payday-path-iphone-test.payday-path-sandbox-preview.pages.dev/";
+const PLAID_REDIRECT_URI = "https://payday-path-iphone-test.payday-path-preview-gha.pages.dev/";
 const ALLOWED_ORIGIN = "https://ahill026.github.io";
 const SUPABASE_URL = "https://dvqxaiatokaaxczprhim.supabase.co";
 const SUPABASE_ISSUER = SUPABASE_URL + "/auth/v1";
@@ -15,7 +15,7 @@ function isAllowedOrigin(origin) {
   try {
     const parsed = new URL(origin);
     if (parsed.protocol !== "https:" || parsed.origin !== origin) return false;
-    const projectHost = "payday-path-sandbox-preview.pages.dev";
+    const projectHost = "payday-path-preview-gha.pages.dev";
     return parsed.hostname === projectHost || parsed.hostname.endsWith("." + projectHost);
   } catch {
     return false;
