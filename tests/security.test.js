@@ -274,4 +274,7 @@ test('optional passkey registration and sign-in are distinct, guarded flows with
   assert.ok(html.includes('Sign in with phone'));
   assert.ok(html.includes('signInWithPassword({ email: values.email.trim(), password: values.password })'));
   assert.ok(html.includes('No facial images collected'));
+  assert.ok(html.includes('event.submitter !== submit'), 'password autofill must not submit without an explicit button tap');
+  assert.ok(html.includes('Your saved password was filled in. Review it, then tap Sign in to continue.'));
+  assert.ok(html.includes('if (event === "SIGNED_OUT") location.reload()'), 'signed-in state listener must not force a page refresh');
 });
