@@ -65,12 +65,17 @@ function renderAuth(mode = "signin", message = "", method = "email") {
     const status = $("#auth-message");
     let pendingPhone = "";
     function showPhoneRequest() {
-      $("#phone-auth-step").innerHTML = '<form id="phone-request-form"><label>Phone number (international format)</label><input name="phone" type="tel" autocomplete="tel" inputmode="tel" required maxlength="16" placeholder="+14155552671" pattern="[+][1-9][0-9]{7,14}"><div class="actions"><button id="phone-request-submit">Send sign-in code</button></div></form>';
+      $("#phone-auth-step").innerHTML = '<form id="phone-request-form"><label>Phone number (international format)</label><input name="phone" type="tel" autocomplete="tel" inputmode="tel" required maxlength="24" placeholder="(555) 555-2671 or +14155552671"><div class="actions"><button id="phone-request-submit">Send sign-in code</button></div></form>';
       $("#phone-request-form").onsubmit = async (event) => {
         event.preventDefault();
         const submit = $("#phone-request-submit");
-        pendingPhone = new FormData(event.currentTarget).get("phone").trim();
-        if (!/^\+[1-9]\d{7,14}$/.test(pendingPhone)) { status.textContent = "Enter a valid phone number with country code, such as +1 followed by the number."; return; }
+        const enteredPhone = new FormData(event.currentTarget).get("phone").trim();
+        const phoneDigits = enteredPhone.replace(/\D/g, "");
+        if (enteredPhone.startsWith("+")) pendingPhone = "+" + phoneDigits;
+        else if (phoneDigits.length === 10) pendingPhone = "+1" + phoneDigits;
+        else if (phoneDigits.length === 11 && phoneDigits.startsWith("1")) pendingPhone = "+" + phoneDigits;
+        else pendingPhone = "";
+        if (!/^\+[1-9]\d{7,14}$/.test(pendingPhone)) { status.textContent = "Enter a valid phone number. U.S. numbers can be 10 digits; international numbers should include + and the country code."; return; }
         submit.disabled = true;
         status.textContent = "Requesting your test code…";
         try {
