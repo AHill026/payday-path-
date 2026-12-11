@@ -61,7 +61,7 @@ function renderAuth(mode = "signin", message = "", method = "email") {
   $("#nav").innerHTML = "";
   $("#auth-status").innerHTML = "";
   if (method === "phone") {
-    $("#app").innerHTML = '<section class="card hero"><h2>Sign in with your phone</h2><p class="muted">Use a verified phone number already linked to your Payday Path account. New accounts are not created from this screen.</p><div id="phone-auth-step"></div><p id="auth-message" class="muted" role="status"></p><button type="button" class="secondary" id="auth-email-toggle">Use email and password instead</button><small class="note">Phone sign-in uses a one-time code. Test numbers use a fixed code configured in Supabase and do not send SMS.</small></section>';
+    $("#app").innerHTML = '<section class="card hero"><h2>Sign in with your phone</h2><p class="muted">Sign in or create a Payday Path account with a verified phone number.</p><div id="phone-auth-step"></div><p id="auth-message" class="muted" role="status"></p><button type="button" class="secondary" id="auth-email-toggle">Use email and password instead</button><small class="note">Phone sign-in uses a one-time code. Test numbers use a fixed code configured in Supabase and do not send SMS.</small></section>';
     const status = $("#auth-message");
     let pendingPhone = "";
     function showPhoneRequest() {
