@@ -144,22 +144,22 @@ function renderAuth(mode = "signin", message = "", method = "email") {
     passkeyButton.onclick = () => signInWithPasskey(status);
     return;
   }
-  $("#app").innerHTML = '<section class="card hero"><h2>Secure sign in</h2><p class="muted">Sign in to keep your Payday Path data separated by account and authorize your own Sandbox bank connections.</p><form id="auth-form"><label>Email address</label><input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"><label>Password</label><input name="password" type="password" autocomplete="' + (mode === "signup" ? "new-password" : "current-password") + '" minlength="8" required><div class="actions"><button id="auth-submit">' + (mode === "signup" ? "Create free account" : "Sign in") + '</button></div></form><p id="auth-message" class="muted" role="status"></p><button type="button" class="secondary" id="auth-toggle">' + (mode === "signup" ? "Already have an account? Sign in" : "New to Payday Path? Create an account") + '</button><button type="button" class="secondary" id="auth-phone-toggle">Sign in with phone</button><button type="button" class="secondary" id="auth-passkey">Sign in with an existing passkey</button><small class="note">Passkey sign-in works only after you register one while signed in. If this is your first time, sign in with email or phone, then open Security and create your passkey.</small></section>';
+  $("#app").innerHTML = '<section class="card hero"><h2>Secure sign in</h2><p class="muted">Sign in to keep your Payday Path data separated by account and authorize your own Sandbox bank connections.</p><form id="auth-form"><label>Email address</label><input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"><label>Password</label><input name="password" type="password" autocomplete="' + (mode === "signup" ? "new-password" : "current-password") + '" minlength="8" required><div class="actions"><button id="auth-submit" type="button">' + (mode === "signup" ? "Create free account" : "Sign in") + '</button></div></form><p id="auth-message" class="muted" role="status"></p><button type="button" class="secondary" id="auth-toggle">' + (mode === "signup" ? "Already have an account? Sign in" : "New to Payday Path? Create an account") + '</button><button type="button" class="secondary" id="auth-phone-toggle">Sign in with phone</button><button type="button" class="secondary" id="auth-passkey">Sign in with an existing passkey</button><small class="note">Passkey sign-in works only after you register one while signed in. If this is your first time, sign in with email or phone, then open Security and create your passkey.</small></section>';
   const status = $("#auth-message");
   if (message) status.textContent = message;
   const passkeyButton = $("#auth-passkey");
   if (!passkeyAvailable()) passkeyButton.hidden = true;
   passkeyButton.onclick = () => signInWithPasskey(status);
-  $("#auth-form").onsubmit = async (event) => {
+  // Never authenticate from a native form submit: iOS Password AutoFill can
+  // trigger implicit submission. Authentication is bound only to an explicit
+  // tap on the visible button.
+  $("#auth-form").onsubmit = (event) => {
     event.preventDefault();
+    status.textContent = "Your saved password is filled in. Tap Sign in to continue.";
+  };
+  $("#auth-submit").onclick = async () => {
     const submit = $("#auth-submit");
-    // Password AutoFill must never be allowed to trigger authentication by itself.
-    // Require a deliberate tap on the visible Sign in / Create account button.
-    if (event.submitter !== submit) {
-      status.textContent = "Your saved password was filled in. Review it, then tap Sign in to continue.";
-      return;
-    }
-    const values = Object.fromEntries(new FormData(event.currentTarget));
+    const values = Object.fromEntries(new FormData($("#auth-form")));
     submit.disabled = true;
     status.textContent = "Please wait…";
     try {
