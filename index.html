@@ -152,8 +152,14 @@ function renderAuth(mode = "signin", message = "", method = "email") {
   passkeyButton.onclick = () => signInWithPasskey(status);
   $("#auth-form").onsubmit = async (event) => {
     event.preventDefault();
-    const values = Object.fromEntries(new FormData(event.currentTarget));
     const submit = $("#auth-submit");
+    // Password AutoFill must never be allowed to trigger authentication by itself.
+    // Require a deliberate tap on the visible Sign in / Create account button.
+    if (event.submitter !== submit) {
+      status.textContent = "Your saved password was filled in. Review it, then tap Sign in to continue.";
+      return;
+    }
+    const values = Object.fromEntries(new FormData(event.currentTarget));
     submit.disabled = true;
     status.textContent = "Please wait…";
     try {
@@ -223,7 +229,11 @@ if (!session.user.phone) {
   };
 }
 
-supabaseClient.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT" || event === "SIGNED_IN") location.reload(); });
+supabaseClient.auth.onAuthStateChange((event) => {
+  // SIGNED_IN is handled by the explicit login action; never reload from this
+  // asynchronous listener (it can race the form and cause duplicate refreshes).
+  if (event === "SIGNED_OUT") location.reload();
+});
 const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(n)||0);
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 const Security=window.PaydayPathSecurity;
