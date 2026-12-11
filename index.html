@@ -316,7 +316,13 @@ let cloudSyncReady=false;
 let cloudSyncBlocked=false;
 let cloudSyncQueue=Promise.resolve();
 let cloudSyncState='connecting';
+const CLOUD_VERSION_KEY='paydayPathCloudVersion:'+session.user.id;
 function setCloudSyncStatus(message){const element=$('#cloud-sync-status');if(element)element.textContent=message;}
+function dataContent(value){
+  const copy=Security.cloneData(value);
+  ['transactions','bills','goals','credit','scoreNotes','creditPayments'].forEach(key=>{copy[key]=copy[key].map(record=>{const item={...record};delete item.id;return item;});});
+  return JSON.stringify(copy);
+}
 async function saveCloudSnapshot(snapshot){
   if(!cloudSyncReady||cloudSyncBlocked)return;
   cloudSyncState='syncing';
@@ -327,8 +333,34 @@ async function saveCloudSnapshot(snapshot){
   const nextVersion=Number(saved&&saved.saved_version);
   if(!Number.isSafeInteger(nextVersion)||nextVersion<=cloudVersion)throw new Error('The cloud save returned an invalid version.');
   cloudVersion=nextVersion;
+  localStorage.setItem(CLOUD_VERSION_KEY,String(cloudVersion));
   cloudSyncState='synced';
   setCloudSyncStatus('Cloud sync is up to date. Your data is private to your account.');
+}
+async function applyRemoteRecord(record){
+  const remoteData=Security.normalizeData(record.data);
+  const remoteVersion=Number(record.version);
+  if(!Number.isSafeInteger(remoteVersion)||remoteVersion<1)throw new Error('The cloud record version is invalid.');
+  const knownLocalVersion=Number(localStorage.getItem(CLOUD_VERSION_KEY)||0);
+  const localSnapshot=Security.cloneData(data);
+  const localHasUserData=dataContent(localSnapshot)!==dataContent(Security.freshData());
+  const differsFromRemote=dataContent(localSnapshot)!==dataContent(remoteData);
+  if(differsFromRemote&&localHasUserData&&(knownLocalVersion===0||knownLocalVersion!==remoteVersion)){
+    cloudVersion=remoteVersion;
+    cloudSyncReady=false;
+    cloudSyncBlocked=true;
+    throw new Error('LOCAL_CLOUD_CONFLICT: local changes were preserved. Export a backup before choosing which copy to keep.');
+  }
+  cloudVersion=remoteVersion;
+  if(differsFromRemote&&localHasUserData&&knownLocalVersion===remoteVersion){
+    cloudSyncReady=true;
+    await saveCloudSnapshot(localSnapshot);
+  }else{
+    data=remoteData;
+    localStorage.setItem(DATA_KEY,JSON.stringify(data));
+    lastPersistedData=Security.cloneData(data);
+    localStorage.setItem(CLOUD_VERSION_KEY,String(cloudVersion));
+  }
 }
 async function initializeCloudData(){
   setCloudSyncStatus('Connecting to your private account data…');
@@ -336,25 +368,18 @@ async function initializeCloudData(){
     const remote=await supabaseClient.from('user_financial_data').select('data,version').maybeSingle();
     if(remote.error)throw remote.error;
     if(remote.data){
-      data=Security.normalizeData(remote.data.data);
-      cloudVersion=Number(remote.data.version);
-      if(!Number.isSafeInteger(cloudVersion)||cloudVersion<1)throw new Error('The cloud record version is invalid.');
-      localStorage.setItem(DATA_KEY,JSON.stringify(data));
-      lastPersistedData=Security.cloneData(data);
+      await applyRemoteRecord(remote.data);
     }else{
       const seeded=await supabaseClient.rpc('save_my_financial_data',{p_data:data,p_expected_version:0});
       if(seeded.error){
         const raced=await supabaseClient.from('user_financial_data').select('data,version').maybeSingle();
         if(raced.error||!raced.data)throw seeded.error;
-        data=Security.normalizeData(raced.data.data);
-        cloudVersion=Number(raced.data.version);
-        if(!Number.isSafeInteger(cloudVersion)||cloudVersion<1)throw new Error('The existing cloud record version is invalid.');
-        localStorage.setItem(DATA_KEY,JSON.stringify(data));
-        lastPersistedData=Security.cloneData(data);
+        await applyRemoteRecord(raced.data);
       }else{
         const row=Array.isArray(seeded.data)?seeded.data[0]:seeded.data;
         cloudVersion=Number(row&&row.saved_version);
         if(!Number.isSafeInteger(cloudVersion)||cloudVersion<1)throw new Error('The initial cloud save returned an invalid version.');
+        localStorage.setItem(CLOUD_VERSION_KEY,String(cloudVersion));
       }
     }
     cloudSyncReady=true;
@@ -365,7 +390,8 @@ async function initializeCloudData(){
     cloudSyncReady=false;
     cloudSyncBlocked=true;
     cloudSyncState='local-only';
-    setCloudSyncStatus('Cloud sync is not configured or unavailable. Changes remain on this device only. '+(error&&error.message?error.message:'Check the Supabase database migration and connection.'));
+    const message=error&&error.message?error.message:'Check the Supabase database migration and connection.';
+    setCloudSyncStatus(message.startsWith('LOCAL_CLOUD_CONFLICT:')?message.slice('LOCAL_CLOUD_CONFLICT:'.length):'Cloud sync is not configured or unavailable. Changes remain on this device only. '+message);
   }
 }
 const PLAID_PENDING_LINK_TOKEN_KEY = 'paydayPathPlaidPendingLinkToken:' + session.user.id;
