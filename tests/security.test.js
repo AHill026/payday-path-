@@ -258,3 +258,16 @@ test('baseline browser security headers are configured for the Pages deployment'
     'Cache-Control: no-store'
   ]) assert.ok(headers.includes(directive), 'missing security header: ' + directive);
 });
+
+test('optional passkey authentication uses the supported Supabase SDK and preserves fallback methods', function () {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(html.includes('@supabase/supabase-js@2.105.0'));
+  assert.ok(html.includes('experimental: { passkey: true }'));
+  assert.ok(html.includes('auth.registerPasskey()'));
+  assert.ok(html.includes('auth.signInWithPasskey()'));
+  assert.ok(html.includes('auth.passkey.list()'));
+  assert.ok(html.includes('auth.passkey.delete({passkeyId:'));
+  assert.ok(html.includes('Sign in with phone'));
+  assert.ok(html.includes('signInWithPassword({ email: values.email.trim(), password: values.password })'));
+  assert.ok(html.includes('No facial images collected'));
+});
