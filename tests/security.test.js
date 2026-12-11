@@ -296,3 +296,13 @@ test('optional passkey registration and sign-in are distinct, guarded flows with
   assert.ok(html.includes('Your saved password is filled in. Tap Sign in to continue.'));
   assert.ok(html.includes('if (event === "SIGNED_OUT") location.reload()'), 'signed-in state listener must not force a page refresh');
 });
+
+
+test('Apple OAuth sign-in is available from email and phone authentication screens', function () {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(html.includes('id="auth-apple"'), 'Apple sign-in control should be present');
+  assert.ok(html.includes('provider: "apple"'), 'Apple must use Supabase Apple OAuth provider');
+  assert.ok(html.includes('signInWithOAuth({'), 'Apple sign-in must use Supabase OAuth');
+  assert.ok(html.includes('options: { redirectTo: location.origin + location.pathname }'), 'OAuth must return to the current allowed preview origin');
+  assert.ok(html.includes('$("#auth-apple").onclick = () => signInWithApple(status);'), 'Apple button must invoke the OAuth handler');
+});
