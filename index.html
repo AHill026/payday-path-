@@ -43,7 +43,7 @@ a{color:var(--gold-soft)}button.secondary:hover{background:#244568}button:not(.s
 <nav id="nav"></nav><main id="app"></main>
 <footer>Payday Path MVP · Your entries are stored locally in this browser and separated by signed-in account on this device. This is not a bank, credit bureau, lender, or financial adviser. Do not enter bank passwords, Social Security numbers, or full account numbers.</footer>
 <script src="https://cdn.plaid.com/link/v2/stable/link-initialize.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script>
 <script src="./security.js"></script>
 <script>
 (async function startPaydayPath() {
@@ -55,13 +55,31 @@ if (!window.supabase || !window.supabase.createClient) {
   return;
 }
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, experimental: { passkey: true } }
 });
+function passkeyAvailable() {
+  return window.isSecureContext && !!window.PublicKeyCredential && !!navigator.credentials &&
+    typeof navigator.credentials.create === "function" && typeof navigator.credentials.get === "function";
+}
+async function signInWithPasskey(statusElement) {
+  const button = $("#auth-passkey");
+  if (!passkeyAvailable()) { statusElement.textContent = "Passkeys are unavailable in this browser. Use email or phone sign-in."; return; }
+  if (button) button.disabled = true;
+  statusElement.textContent = "Waiting for your device passkey…";
+  try {
+    const result = await supabaseClient.auth.signInWithPasskey();
+    if (result.error) throw result.error;
+    location.reload();
+  } catch (error) {
+    statusElement.textContent = error && error.message ? error.message : "Passkey sign-in failed. Use another sign-in method.";
+    if (button) button.disabled = false;
+  }
+}
 function renderAuth(mode = "signin", message = "", method = "email") {
   $("#nav").innerHTML = "";
   $("#auth-status").innerHTML = "";
   if (method === "phone") {
-    $("#app").innerHTML = '<section class="card hero"><h2>Sign in with your phone</h2><p class="muted">Sign in or create a Payday Path account with a verified phone number.</p><div id="phone-auth-step"></div><p id="auth-message" class="muted" role="status"></p><button type="button" class="secondary" id="auth-email-toggle">Use email and password instead</button><small class="note">Phone sign-in uses a one-time code. Test numbers use a fixed code configured in Supabase and do not send SMS.</small></section>';
+    $("#app").innerHTML = '<section class="card hero"><h2>Sign in with your phone</h2><p class="muted">Sign in or create a Payday Path account with a verified phone number.</p><div id="phone-auth-step"></div><p id="auth-message" class="muted" role="status"></p><button type="button" class="secondary" id="auth-email-toggle">Use email and password instead</button><button type="button" class="secondary" id="auth-passkey">Sign in with Face ID / passkey</button><small class="note">Phone sign-in uses a one-time code. Test numbers use a fixed code configured in Supabase and do not send SMS.</small></section>';
     const status = $("#auth-message");
     let pendingPhone = "";
     function showPhoneRequest() {
@@ -112,11 +130,17 @@ function renderAuth(mode = "signin", message = "", method = "email") {
     $("#auth-email-toggle").onclick = () => renderAuth("signin", "", "email");
     showPhoneRequest();
     if (message) status.textContent = message;
+    const passkeyButton = $("#auth-passkey");
+    if (!passkeyAvailable()) passkeyButton.hidden = true;
+    passkeyButton.onclick = () => signInWithPasskey(status);
     return;
   }
-  $("#app").innerHTML = '<section class="card hero"><h2>Secure sign in</h2><p class="muted">Sign in to keep your Payday Path data separated by account and authorize your own Sandbox bank connections.</p><form id="auth-form"><label>Email address</label><input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"><label>Password</label><input name="password" type="password" autocomplete="' + (mode === "signup" ? "new-password" : "current-password") + '" minlength="8" required><div class="actions"><button id="auth-submit">' + (mode === "signup" ? "Create free account" : "Sign in") + '</button></div></form><p id="auth-message" class="muted" role="status"></p><button type="button" class="secondary" id="auth-toggle">' + (mode === "signup" ? "Already have an account? Sign in" : "New to Payday Path? Create an account") + '</button><button type="button" class="secondary" id="auth-phone-toggle">Sign in with phone</button><small class="note">Authentication is provided by Supabase. Payday Path does not receive or store your Supabase password.</small></section>';
+  $("#app").innerHTML = '<section class="card hero"><h2>Secure sign in</h2><p class="muted">Sign in to keep your Payday Path data separated by account and authorize your own Sandbox bank connections.</p><form id="auth-form"><label>Email address</label><input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"><label>Password</label><input name="password" type="password" autocomplete="' + (mode === "signup" ? "new-password" : "current-password") + '" minlength="8" required><div class="actions"><button id="auth-submit">' + (mode === "signup" ? "Create free account" : "Sign in") + '</button></div></form><p id="auth-message" class="muted" role="status"></p><button type="button" class="secondary" id="auth-toggle">' + (mode === "signup" ? "Already have an account? Sign in" : "New to Payday Path? Create an account") + '</button><button type="button" class="secondary" id="auth-phone-toggle">Sign in with phone</button><button type="button" class="secondary" id="auth-passkey">Sign in with Face ID / passkey</button><small class="note">Authentication is provided by Supabase. Payday Path does not receive or store your Supabase password.</small></section>';
   const status = $("#auth-message");
   if (message) status.textContent = message;
+  const passkeyButton = $("#auth-passkey");
+  if (!passkeyAvailable()) passkeyButton.hidden = true;
+  passkeyButton.onclick = () => signInWithPasskey(status);
   $("#auth-form").onsubmit = async (event) => {
     event.preventDefault();
     const values = Object.fromEntries(new FormData(event.currentTarget));
@@ -190,7 +214,7 @@ if (!session.user.phone) {
   };
 }
 
-supabaseClient.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT") location.reload(); });
+supabaseClient.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT" || event === "SIGNED_IN") location.reload(); });
 const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(n)||0);
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 const Security=window.PaydayPathSecurity;
@@ -204,7 +228,7 @@ let page = hasPlaidOAuthReturn ? 'Bank Connections' : 'Home';
 let txFilters={search:'',type:'All',category:'All',from:'',to:''};
 let billFilter='All';
 function save(){const result=Security.persistData(localStorage,DATA_KEY,data,lastPersistedData);if(!result.ok){data=result.data;alert('Payday Path could not save this change. Your browser storage may be full or unavailable. Your previous saved data has been restored.');render();return false;}lastPersistedData=Security.cloneData(data);render();return true;}
-const pages=['Home','Transactions','Bills','Paycheck','Savings','Credit Builder','Bank Connections','Reports'];
+const pages=['Home','Transactions','Bills','Paycheck','Savings','Credit Builder','Bank Connections','Reports','Security'];
 function nav(){ $('#nav').innerHTML=pages.map(p=>`<button class="${page===p?'active':''}" data-page="${p}">${p}</button>`).join('');$('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{page=b.dataset.page;render()})
 }
 function sum(arr,fn){return arr.reduce((s,x)=>s+fn(x),0)}
@@ -274,8 +298,46 @@ return '<section class="card hero"><div class="muted">Secure bank connections</d
 '<section class="card"><div class="row wrap"><h2>Import transactions</h2><button class="secondary" id="sync-bank">Sync Sandbox transactions</button></div><div id="bank-sync-summary" class="muted">After connecting a test institution, sync to import its transactions into your local Transactions ledger.</div><small class="note">Imported transactions are stored in this browser under your signed-in account. They are not uploaded to Supabase. Your Plaid access token remains encrypted in the backend.</small></section>'+
 '<section class="card"><h2>Before you connect</h2><ul><li>This is a Sandbox integration using test institution data only.</li><li>Never enter real bank credentials in a Sandbox flow.</li><li>Disconnecting or removing a connection is not yet available in this test build.</li><li>Imported entries can be reviewed and edited or deleted from Transactions.</li></ul></section>';
 }
+function securitySettings(){
+ return '<section class="card hero"><div class="muted">Account security</div><h2>Face ID and passkeys</h2><p class="muted">Use your device passkey authenticator. On supported Apple devices, it can ask for Face ID. Your face data stays with Apple; Payday Path receives only cryptographic authentication proof.</p><div class="row wrap"><span class="pill">Optional</span><span class="pill">No facial images collected</span></div><div class="actions"><button id="register-passkey">Create a passkey</button></div><p id="passkey-status" class="muted" role="status" aria-live="polite">Passkey registration requires a confirmed account and passkeys enabled in Supabase.</p></section><section class="card"><h2>Your registered passkeys</h2><div id="passkey-list" class="muted">Loading passkeys…</div><small class="note">Keep email/password or phone sign-in available as a recovery method.</small></section><section class="card"><h2>Test environment setup</h2><p class="muted">Supabase Authentication → Passkeys must be enabled, with the relying-party ID and allowed origin matching the exact HTTPS test deployment hostname. Changing the relying-party ID later invalidates existing passkeys.</p><p><a href="https://supabase.com/dashboard/project/dvqxaiatokaaxczprhim/auth/passkeys" target="_blank" rel="noopener">Open Supabase Passkey settings</a></p></section>';
+}
+async function loadPasskeys(){
+ const list=$('#passkey-list');
+ if(!list)return;
+ if(!supabaseClient.auth.passkey||typeof supabaseClient.auth.passkey.list!=='function'){list.textContent='Passkey management is unavailable in this SDK build.';return;}
+ try{
+  const result=await supabaseClient.auth.passkey.list();
+  if(result.error)throw result.error;
+  const items=result.data||[];
+  if(!items.length){list.textContent='No passkeys are registered for this account yet.';return;}
+  list.innerHTML=items.map(item=>'<div class="item row wrap"><div><b>'+esc(item.friendly_name||'Passkey')+'</b><div class="muted">Created '+esc(item.created_at||'Date unavailable')+'</div></div><button type="button" class="danger" data-delete-passkey="'+escAttr(item.id)+'">Remove</button></div>').join('');
+  list.querySelectorAll('[data-delete-passkey]').forEach(button=>button.onclick=async()=>{
+   if(!confirm('Remove this passkey from your account?'))return;
+   button.disabled=true;
+   try{const removed=await supabaseClient.auth.passkey.delete({passkeyId:button.dataset.deletePasskey});if(removed.error)throw removed.error;await loadPasskeys();}
+   catch(error){list.insertAdjacentText('beforeend',' Could not remove passkey: '+(error.message||'Unknown error'));button.disabled=false;}
+  });
+ }catch(error){list.textContent='Could not load passkeys: '+(error.message||'Passkey service unavailable.');}
+}
 function reports(){let inc=sum(data.transactions.filter(t=>t.type==='Income'),t=>+t.amount),exp=sum(data.transactions.filter(t=>t.type==='Expense'),t=>+t.amount);let cats=['Food','Housing','Transportation','Utilities','Entertainment','Health','Other'];return `<section class="card"><h2>Cash-flow summary</h2><div class="grid"><div><div class="muted">Income recorded</div><div class="metric good">${money(inc)}</div></div><div><div class="muted">Expenses recorded</div><div class="metric bad">${money(exp)}</div></div><div><div class="muted">Net tracked cash flow</div><div class="metric">${money(inc-exp)}</div></div></div></section><section class="card"><h2>Spending by category</h2>${cats.map(c=>{let v=sum(data.transactions.filter(t=>t.type==='Expense'&&t.category===c),t=>+t.amount);return v?`<div class="item"><div class="row"><b>${c}</b><b>${money(v)}</b></div><div class="progress"><span style="width:${exp?v/exp*100:0}%"></span></div></div>`:''}).join('')||'<div class="empty">Add expenses to see category reports.</div>'}<small class="note">Reports use all recorded transactions. Date filtering and export are planned improvements.</small></section><section class="card"><h2>Your data</h2><div class="row wrap"><button id="export" class="secondary">Download backup</button><button id="restore" class="secondary">Restore backup</button><button id="reset" class="danger">Erase local data</button><input id="restore-file" type="file" accept="application/json,.json" hidden></div><small class="note">Restore replaces the data currently stored in this browser after validation and confirmation. Keep backup files somewhere private. Erasing local data cannot be undone.</small></section>`}
-function render(){nav();let views={'Home':dashboard,'Transactions':transactions,'Bills':bills,'Paycheck':paycheck,'Savings':savings,'Credit Builder':credit,'Bank Connections':bankConnections,'Reports':reports};$('#app').innerHTML=views[page]();
+function render(){nav();let views={'Home':dashboard,'Transactions':transactions,'Bills':bills,'Paycheck':paycheck,'Savings':savings,'Credit Builder':credit,'Bank Connections':bankConnections,'Reports':reports,'Security':securitySettings};$('#app').innerHTML=views[page]();
+ if(page==='Security'){
+  const status=$('#passkey-status'),register=$('#register-passkey');
+  register.disabled=!passkeyAvailable();
+  if(!passkeyAvailable())status.textContent='This browser does not currently support WebAuthn passkeys. Try Safari on a supported iPhone or another supported device.';
+  register.onclick=async()=>{
+   register.disabled=true;status.textContent='Waiting for your device to create a passkey…';
+   try{
+    if(!supabaseClient.auth.registerPasskey)throw new Error('Passkey API unavailable. Confirm the deployed Supabase SDK version.');
+    const created=await supabaseClient.auth.registerPasskey();
+    if(created.error)throw created.error;
+    status.textContent='Passkey registered successfully. You can now use it to sign in.';
+    await loadPasskeys();
+   }catch(error){status.textContent=error.message||'Passkey registration failed. Confirm Supabase Passkeys and relying-party settings.';}
+   finally{register.disabled=!passkeyAvailable();}
+  };
+  loadPasskeys();
+ }
 $('#app').querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{page=b.dataset.jump;render()});
 const form=(id,fn)=>{let f=$('#'+id);if(f)f.onsubmit=e=>{e.preventDefault();fn(Object.fromEntries(new FormData(f)));}};
 form('tx',v=>{data.transactions.push({...v,id:Security.createRecordId(data.transactions),amount:+v.amount});save()});
