@@ -44,3 +44,12 @@ No paid services or deployment have been initiated by this package build.
 - Passkeys may invoke Face ID, Touch ID, a device PIN, or a security key depending on the authenticator. Payday Path does not collect face images or biometric templates.
 - Email/password and phone sign-in remain available as fallback methods. Passkey support is experimental and has not been certified for production use.
 - No Supabase dashboard settings, production configuration, paid services, or production deployment are changed by this source-code implementation.
+
+
+## Private account cloud data (test branch)
+- `supabase/migrations/20261211000100_user_financial_data.sql` creates one JSONB financial-data record per authenticated user, protected by row-level security.
+- The browser uses the Supabase authenticated client; no PostgreSQL connection URL or database password is shipped to the frontend.
+- Writes use an expected-version check to prevent silent last-write-wins overwrites across devices. A version conflict pauses cloud writes and preserves the local copy for recovery.
+- Apply the migration in the Supabase SQL Editor for project `dvqxaiatokaaxczprhim`. Until that migration is applied and verified, the app reports local-only mode and keeps data on the device.
+- The first successful cloud initialization seeds an empty account record from that signed-in user's local data. If a cloud record already exists, it is treated as authoritative and loaded to the device.
+- This is a test-branch implementation, not production readiness. Cloud data requires a reviewed privacy policy, retention/deletion process, backup/recovery testing, and security review before real-user use.
