@@ -309,3 +309,29 @@ test('phone authentication is the default and email remains the backup while App
   assert.ok(html.includes('signInWithPassword({ email: values.email.trim(), password: values.password })'), 'email/password backup must remain functional');
   assert.ok(html.includes('renderAuth(mode === "signup" ? "signin" : "signup", "", "email")'), 'email signup/sign-in toggle must stay on the email method');
 });
+
+
+test('PP-CLOUD-T01: private financial data migration enforces per-user RLS and versioned writes', function () {
+  const migration = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', '20261211000100_user_financial_data.sql'), 'utf8');
+  assert.match(migration, /references auth\\.users\\(id\\) on delete cascade/i);
+  assert.match(migration, /enable row level security/i);
+  assert.match(migration, /using \\(auth\\.uid\\(\\) = user_id\\)/i);
+  assert.match(migration, /with check \\(auth\\.uid\\(\\) = user_id\\)/i);
+  assert.match(migration, /security invoker/i);
+  assert.match(migration, /stored\\.version = p_expected_version/i);
+  assert.match(migration, /DATA_VERSION_CONFLICT/i);
+  assert.match(migration, /octet_length\\(p_data::text\\) > 1048576/i);
+  assert.match(migration, /grant execute .* to authenticated/i);
+  assert.doesNotMatch(migration, /service_role/i);
+});
+
+test('PP-CLOUD-T02: browser cloud sync uses authenticated Supabase APIs and never embeds database URLs', function () {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.match(html, /from\\('user_financial_data'\\)\\.select\\('data,version'\\)/);
+  assert.match(html, /rpc\\('save_my_financial_data'/);
+  assert.match(html, /p_expected_version:\\s*cloudVersion/);
+  assert.match(html, /cloudSyncBlocked\\s*=\\s*true/);
+  assert.match(html, /localStorage/);
+  assert.doesNotMatch(html, /postgresql:\\/\\//i);
+  assert.doesNotMatch(html, /DATABASE_URL|DIRECT_URL/);
+});
