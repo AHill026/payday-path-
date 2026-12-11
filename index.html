@@ -144,7 +144,7 @@ function renderAuth(mode = "signin", message = "", method = "email") {
     passkeyButton.onclick = () => signInWithPasskey(status);
     return;
   }
-  $("#app").innerHTML = '<section class="card hero"><h2>Secure sign in</h2><p class="muted">Sign in to keep your Payday Path data separated by account and authorize your own Sandbox bank connections.</p><form id="auth-form"><label>Email address</label><input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"><label>Password</label><input name="password" type="password" autocomplete="' + (mode === "signup" ? "new-password" : "current-password") + '" minlength="8" required><div class="actions"><button id="auth-submit" type="button">' + (mode === "signup" ? "Create free account" : "Sign in") + '</button></div></form><p id="auth-message" class="muted" role="status"></p><button type="button" class="secondary" id="auth-toggle">' + (mode === "signup" ? "Already have an account? Sign in" : "New to Payday Path? Create an account") + '</button><button type="button" class="secondary" id="auth-phone-toggle">Sign in with phone</button><button type="button" class="secondary" id="auth-passkey">Sign in with an existing passkey</button><small class="note">Passkey sign-in works only after you register one while signed in. If this is your first time, sign in with email or phone, then open Security and create your passkey.</small></section>';
+  $("#app").innerHTML = '<section class="card hero"><h2>Secure sign in</h2><p class="muted">Sign in to keep your Payday Path data separated by account and authorize your own Sandbox bank connections.</p><form id="auth-form"><label>Email address</label><input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"><label>Password</label><input name="password" type="password" autocomplete="' + (mode === "signup" ? "new-password" : "current-password") + '" minlength="8" required><div class="actions"><button id="auth-submit" type="button">' + (mode === "signup" ? "Create free account" : "Sign in") + '</button></div></form><p id="auth-message" class="muted" role="status"></p>' + (mode === "signin" ? '<button type="button" class="secondary" id="auth-forgot-password">Forgot password?</button>' : '') + '<button type="button" class="secondary" id="auth-toggle">' + (mode === "signup" ? "Already have an account? Sign in" : "New to Payday Path? Create an account") + '</button><button type="button" class="secondary" id="auth-phone-toggle">Sign in with phone</button><button type="button" class="secondary" id="auth-passkey">Sign in with an existing passkey</button><small class="note">Passkey sign-in works only after you register one while signed in. If this is your first time, sign in with email or phone, then open Security and create your passkey.</small></section>';
   const status = $("#auth-message");
   if (message) status.textContent = message;
   const passkeyButton = $("#auth-passkey");
@@ -179,6 +179,31 @@ function renderAuth(mode = "signin", message = "", method = "email") {
       submit.disabled = false;
     }
   };
+  if (mode === "signin") {
+    $("#auth-forgot-password").onclick = async () => {
+      const email = $("#auth-form").elements.email.value.trim();
+      const emailInput = $("#auth-form").elements.email;
+      if (!email || !emailInput.checkValidity()) {
+        status.textContent = "Enter the email address for your existing Payday Path account first.";
+        emailInput.focus();
+        return;
+      }
+      const recoveryButton = $("#auth-forgot-password");
+      recoveryButton.disabled = true;
+      status.textContent = "Requesting a secure password-reset link…";
+      try {
+        const result = await supabaseClient.auth.resetPasswordForEmail(email, {
+          redirectTo: location.origin + location.pathname
+        });
+        if (result.error) throw result.error;
+        status.textContent = "If an account exists for that address, Supabase will send a password-reset link. Open it on this same preview site to choose a new password.";
+      } catch (error) {
+        status.textContent = error && error.message ? error.message : "Could not request a password-reset link.";
+      } finally {
+        recoveryButton.disabled = false;
+      }
+    };
+  }
   $("#auth-toggle").onclick = () => renderAuth(mode === "signup" ? "signin" : "signup");
   $("#auth-phone-toggle").onclick = () => renderAuth("signin", "", "phone");
 }
@@ -187,6 +212,39 @@ try { sessionResult = await supabaseClient.auth.getSession(); }
 catch { renderAuth("signin", "Could not contact Supabase. Check your connection and try again."); return; }
 if (sessionResult.error) { renderAuth("signin", sessionResult.error.message); return; }
 const session = sessionResult.data.session;
+const recoveryRequested = new URLSearchParams(location.hash.slice(1)).get("type") === "recovery" ||
+  new URLSearchParams(location.search).has("password_recovery");
+if (recoveryRequested) {
+  $("#nav").innerHTML = "";
+  $("#auth-status").innerHTML = "";
+  if (!session || !session.user || !session.user.id) {
+    renderAuth("signin", "The password-reset link did not establish a recovery session. Request a fresh link and open it on this same preview site.");
+    return;
+  }
+  $("#app").innerHTML = '<section class="card hero"><h2>Choose a new password</h2><p class="muted">Your recovery link is verified. Set a new password for your existing Payday Path account.</p><form id="recovery-form"><label>New password</label><input name="password" type="password" autocomplete="new-password" minlength="8" required><label>Confirm new password</label><input name="confirmPassword" type="password" autocomplete="new-password" minlength="8" required><div class="actions"><button id="recovery-submit" type="submit">Save new password</button></div></form><p id="recovery-message" class="muted" role="status"></p></section>';
+  $("#recovery-form").onsubmit = async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = Object.fromEntries(new FormData(form));
+    const status = $("#recovery-message");
+    const submit = $("#recovery-submit");
+    if (values.password !== values.confirmPassword) { status.textContent = "The passwords do not match. Please try again."; return; }
+    if (values.password.length < 8) { status.textContent = "Use at least 8 characters for your new password."; return; }
+    submit.disabled = true;
+    status.textContent = "Updating your password…";
+    try {
+      const result = await supabaseClient.auth.updateUser({ password: values.password });
+      if (result.error) throw result.error;
+      history.replaceState(null, "", location.pathname);
+      status.textContent = "Password updated successfully. Returning to Payday Path…";
+      location.reload();
+    } catch (error) {
+      status.textContent = error && error.message ? error.message : "Could not update the password. Request a fresh recovery link and try again.";
+      submit.disabled = false;
+    }
+  };
+  return;
+}
 if (!session || !session.user || !session.user.id) { renderAuth(); return; }
 const DATA_KEY = "paydayPathData:" + session.user.id;
 $("#auth-status").innerHTML = '<div class="row wrap"><span class="muted">Signed in as ' + String(session.user.email || "your account").replace(/[&<>"]/g, "") + '</span><button type="button" class="secondary" id="sign-out">Sign out</button></div>' + (session.user.phone ? '<p class="muted">Verified phone: ' + String(session.user.phone).replace(/[&<>"]/g, "") + '</p>' : '<details class="phone-link"><summary>Link a phone for faster sign-in</summary><p>Link a test phone to this existing account. This preserves your current account and its local data identity.</p><form id="phone-link-form"><label>Phone number (international format)</label><input name="phone" type="tel" autocomplete="tel" inputmode="tel" required maxlength="16" placeholder="+14155552671" pattern="[+][1-9][0-9]{7,14}"><div class="actions"><button id="phone-link-submit">Send verification code</button></div></form><p id="phone-link-message" class="muted" role="status"></p></details>');
