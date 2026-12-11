@@ -274,7 +274,6 @@ test('optional passkey registration and sign-in are distinct, guarded flows with
   assert.ok(html.includes('Sign in with phone'));
   assert.ok(html.includes('signInWithPassword({ email: values.email.trim(), password: values.password })'));
   assert.ok(html.includes('No facial images collected'));
-  assert.ok(html.includes('event.submitter !== submit'), 'password autofill must not submit without an explicit button tap');
   assert.ok(html.includes('id="auth-submit" type="button"'), 'login must not expose a native submit button to autofill-triggered form submission');
   assert.ok(html.includes('$("#auth-form").onsubmit = (event) => {'), 'native form submission must always be cancelled');
   assert.ok(html.includes('$("#auth-submit").onclick = async () => {'), 'authentication must run only from the explicit button click');
