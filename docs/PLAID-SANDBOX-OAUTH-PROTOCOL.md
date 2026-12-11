@@ -6,7 +6,7 @@ This protocol applies only to the isolated Payday Path Sandbox preview and the P
 ## Registered redirect URI
 The Worker sends this exact `redirect_uri` value when creating a Plaid Link token:
 
-https://payday-path-iphone-test.payday-path-sandbox-preview.pages.dev/
+https://payday-path-iphone-test.payday-path-preview-gha.pages.dev/
 
 Register that exact URI in the Plaid Dashboard under the application's OAuth redirect URI settings. Do not append query parameters to the registered URI. The Plaid OAuth return URL will append its own `oauth_state_id` parameter.
 
