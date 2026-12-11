@@ -1,0 +1,54 @@
+name: Payday Path Cloudflare preview deploy
+
+on:
+  push:
+    branches:
+      - payday-path-iphone-test
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: payday-path-cloudflare-preview
+  cancel-in-progress: true
+
+jobs:
+  deploy-preview:
+    if: github.ref == 'refs/heads/payday-path-iphone-test'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout the pushed branch (Git SHA-256)
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        env:
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: init.defaultObjectFormat
+          GIT_CONFIG_VALUE_0: sha256
+        with:
+          ref: payday-path-iphone-test
+          fetch-depth: 0
+
+      - name: Verify exact branch and commit
+        run: |
+          git checkout --detach "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse --show-object-format)" = "sha256"
+
+      - name: Check Cloudflare preview credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Add CLOUDFLARE_API_TOKEN as a GitHub Actions repository secret before deploying."
+            echo "Create a Cloudflare API token limited to this account with Cloudflare Pages:Edit permission."
+            exit 1
+          fi
+
+      - name: Deploy Pages Functions and static assets to preview only
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: 4e8578f8abd627002f4e280bde955080
+          wranglerVersion: "4"
+          command: pages deploy . --project-name=payday-path-preview-gha --branch=payday-path-iphone-test
