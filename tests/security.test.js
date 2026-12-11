@@ -327,10 +327,10 @@ test('PP-CLOUD-T01: private financial data migration enforces per-user RLS and v
 
 test('PP-CLOUD-T02: browser cloud sync uses authenticated Supabase APIs and never embeds database URLs', function () {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  assert.match(html, /from\\('user_financial_data'\\)\\.select\\('data,version'\\)/);
-  assert.match(html, /rpc\\('save_my_financial_data'/);
-  assert.match(html, /p_expected_version:\\s*cloudVersion/);
-  assert.match(html, /cloudSyncBlocked\\s*=\\s*true/);
+  assert.ok(html.includes("from('user_financial_data').select('data,version')"));
+  assert.ok(html.includes("rpc('save_my_financial_data'"));
+  assert.ok(html.includes('p_expected_version:cloudVersion'));
+  assert.ok(html.includes('cloudSyncBlocked=true'));
   assert.match(html, /localStorage/);
   assert.doesNotMatch(html, /postgresql:\\/\\//i);
   assert.doesNotMatch(html, /DATABASE_URL|DIRECT_URL/);
