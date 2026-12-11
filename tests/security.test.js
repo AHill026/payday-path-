@@ -245,3 +245,16 @@ test('phone OTP sign-in permits account creation on the test branch and phone li
   assert.ok(html.includes('type: "phone_change"'), 'phone linking must verify the phone-change OTP');
   assert.ok(html.includes('signInWithPassword({ email: values.email.trim(), password: values.password })'), 'email/password fallback must remain available');
 });
+
+
+test('baseline browser security headers are configured for the Pages deployment', function () {
+  const headers = fs.readFileSync(path.join(__dirname, '..', '_headers'), 'utf8');
+  for (const directive of [
+    'X-Content-Type-Options: nosniff',
+    'Referrer-Policy: strict-origin-when-cross-origin',
+    'Strict-Transport-Security: max-age=31536000; includeSubDomains',
+    'X-Frame-Options: DENY',
+    'Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()',
+    'Cache-Control: no-store'
+  ]) assert.ok(headers.includes(directive), 'missing security header: ' + directive);
+});
