@@ -1,0 +1,10 @@
+{
+  "name": "payday-path",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "test:security": "node --test tests/security.test.js tests/plaid-sync.test.js",
+    "test:plaid-sync": "node --test tests/plaid-sync.test.js",
+    "test": "npm run test:security"
+  }
+}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#10251f">
+<meta name="theme-color" content="#081426">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Payday Path">
@@ -11,86 +11,701 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <style>
-:root{--bg:#0d1d18;--panel:#142b23;--panel2:#1b3b30;--line:#315044;--text:#f2f8f3;--muted:#a6c5b5;--green:#a8ddb9;--peach:#f2c2a8;--danger:#ffb4a2}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
-header{padding:22px 18px 14px;max-width:1000px;margin:auto}header small{color:var(--muted);letter-spacing:.12em;font-weight:700}h1{margin:5px 0;font-size:28px}header p{margin:0;color:var(--muted)}
-nav{display:flex;gap:7px;overflow:auto;padding:8px 16px 14px;max-width:1000px;margin:auto;position:sticky;top:0;background:var(--bg);z-index:2}
-nav button{white-space:nowrap;background:#203b30;color:var(--muted);border:1px solid var(--line);padding:10px 13px;border-radius:12px;font-weight:650}
-nav button.active{background:var(--green);color:#10251f;border-color:var(--green)}
-main{max-width:1000px;margin:auto;padding:0 16px 40px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:16px;margin-bottom:12px}
-.hero{background:linear-gradient(135deg,#1b3b30,#244b3b);padding:20px}.muted{color:var(--muted)}.big{font-size:30px;font-weight:800;margin:5px 0 10px}.metric{font-size:23px;font-weight:750;margin-top:5px}
-h2{font-size:19px;margin:6px 0 14px}h3{font-size:15px;margin:0 0 8px}
-label{display:block;color:var(--muted);font-size:13px;margin:10px 0 5px}
-input,select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0d1d18;color:var(--text);font:inherit}
-button,.button{cursor:pointer;border:0;border-radius:10px;padding:11px 14px;background:var(--green);color:#10251f;font-weight:750;font:inherit}
-button.secondary{background:#254638;color:var(--text);border:1px solid var(--line)}
-button.danger{background:#4b2924;color:#ffd9cf}
-.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.row.wrap{flex-wrap:wrap}.item{padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
-.pill{font-size:12px;padding:4px 8px;border-radius:30px;background:#254638;color:var(--green)}.good{color:var(--green)}.bad{color:var(--peach)}
-.progress{height:8px;border-radius:10px;background:#426554;overflow:hidden;margin:8px 0}.progress span{display:block;height:100%;background:var(--green)}
-form .actions{margin-top:14px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-small.note{color:var(--muted);line-height:1.5;display:block;margin-top:12px}
-footer{max-width:1000px;margin:auto;padding:15px 18px 30px;color:var(--muted);font-size:12px}
-.hidden{display:none!important}.empty{color:var(--muted);padding:12px 0}
-@media(min-width:700px){main{padding-top:8px}.hero .big{font-size:38px}}
+:root{color-scheme:dark;--bg:#081426;--surface:#10213a;--surface2:#172d4a;--line:#29415f;--text:#f4f7fc;--muted:#aab9cc;--gold:#e8bd68;--gold-soft:#f5d99b;--green:#64d6a0;--red:#ff8585;--blue:#75aef7;--shadow:0 14px 34px rgba(0,0,0,.2)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#1b3455 0%,var(--bg) 48%);color:var(--text);font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:94px}
+header{max-width:1040px;margin:auto;padding:26px 20px 18px}header small{color:var(--gold);letter-spacing:.16em;font-weight:800;font-size:11px}h1{margin:5px 0 2px;font-size:clamp(27px,5vw,35px);letter-spacing:-.035em}header p{margin:0;color:var(--muted);font-size:14px}
+nav{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:10px max(16px,calc((100vw - 1000px)/2)) 12px;position:fixed;bottom:0;left:0;right:0;z-index:5;background:rgba(8,20,38,.96);border-top:1px solid var(--line);backdrop-filter:blur(18px);justify-content:flex-start}nav::-webkit-scrollbar{display:none}nav button{flex:0 0 auto;min-width:70px;white-space:nowrap;background:transparent;color:var(--muted);border:1px solid transparent;padding:10px 13px;border-radius:13px;font-size:12px;font-weight:700}nav button.active{background:rgba(232,189,104,.14);color:var(--gold-soft);border-color:rgba(232,189,104,.42)}
+main{max-width:1040px;margin:auto;padding:8px 16px 30px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:13px}
+.card{background:linear-gradient(145deg,rgba(20,41,68,.98),rgba(13,30,52,.98));border:1px solid var(--line);border-radius:19px;padding:18px;margin-bottom:13px;box-shadow:var(--shadow)}
+.hero{background:linear-gradient(125deg,#18385b 0%,#142b49 58%,#263a55 100%);border-color:#49617f;padding:23px;position:relative;overflow:hidden}.hero:after{content:"";position:absolute;width:180px;height:180px;border:1px solid rgba(232,189,104,.22);border-radius:50%;right:-75px;top:-100px;box-shadow:0 0 0 22px rgba(232,189,104,.035),0 0 0 46px rgba(232,189,104,.025);pointer-events:none}
+.muted{color:var(--muted)}.big{font-size:clamp(30px,6vw,40px);font-weight:800;letter-spacing:-.04em;margin:6px 0 9px}.metric{font-size:clamp(21px,4vw,27px);font-weight:780;margin-top:5px;letter-spacing:-.025em}
+h2{font-size:18px;letter-spacing:-.02em;margin:3px 0 15px}h3{font-size:14px;margin:0 0 8px;color:var(--muted)}
+label{display:block;color:var(--muted);font-size:13px;margin:11px 0 5px}
+input,select{width:100%;min-height:45px;padding:11px 12px;border-radius:11px;border:1px solid #3a5270;background:#09182b;color:var(--text);font:inherit}input:focus,select:focus,button:focus-visible,a:focus-visible{outline:3px solid rgba(232,189,104,.65);outline-offset:2px}
+button,.button{cursor:pointer;border:1px solid var(--gold);border-radius:11px;padding:11px 15px;background:var(--gold);color:#17243a;font-weight:760;font:inherit;transition:transform .15s ease,background .15s ease}button:active{transform:scale(.98)}button.secondary{background:#1a3453;color:var(--text);border:1px solid #3b5879}button.danger{background:#492b38;color:#ffd8df;border:1px solid #754454}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.row.wrap{flex-wrap:wrap}.item{padding:13px 0;border-bottom:1px solid rgba(68,91,120,.55)}.item:last-child{border:0}
+.pill{font-size:11px;padding:5px 9px;border-radius:30px;background:rgba(232,189,104,.13);color:var(--gold-soft);border:1px solid rgba(232,189,104,.24)}.good{color:var(--green)}.bad{color:var(--red)}
+.progress{height:9px;border-radius:20px;background:#263e5b;overflow:hidden;margin:9px 0}.progress span{display:block;height:100%;background:linear-gradient(90deg,#d8a94e,var(--gold-soft));border-radius:20px}
+form .actions{margin-top:15px}.two{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+small.note{color:var(--muted);line-height:1.55;display:block;margin-top:12px}
+footer{max-width:1040px;margin:auto;padding:16px 20px 24px;color:var(--muted);font-size:12px}
+.hidden{display:none!important}.empty{color:var(--muted);padding:16px 0}
+.phone-link{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(9,24,43,.45)}.phone-link summary{cursor:pointer;color:var(--gold-soft);font-weight:700}.phone-link p{margin:8px 0;color:var(--muted);font-size:13px}
+hr{border:0;border-top:1px solid var(--line)}
+a{color:var(--gold-soft)}button.secondary:hover{background:#244568}button:not(.secondary):not(.danger):hover{background:var(--gold-soft)}
+@media(min-width:700px){body{padding-bottom:30px}header{padding-top:34px}main{padding-top:8px}.hero .big{font-size:42px}nav{position:sticky;top:0;bottom:auto;max-width:1040px;margin:0 auto 12px;padding:10px 16px;background:rgba(8,20,38,.92);border:1px solid var(--line);border-radius:16px;justify-content:center}}
+@media(max-width:420px){.card{padding:15px;border-radius:16px}.row{gap:8px}.row button{padding:9px 10px;font-size:13px}.two{gap:8px}nav button{padding:9px 10px;min-width:64px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header><small>LEDGERLOOM STUDIO</small><h1>Payday Path</h1><p>Your money. Your plan. Your progress.</p></header>
+<header><small>LEDGERLOOM STUDIO · PERSONAL FINANCE</small><h1>Payday Path</h1><p>Your money. Your plan. Your progress.</p><div id="auth-status"></div><p id="cloud-sync-status" class="muted" role="status" aria-live="polite">Preparing private account sync…</p></header>
 <nav id="nav"></nav><main id="app"></main>
-<footer>Payday Path MVP · Your entries are stored locally in this browser on this device. This is not a bank, credit bureau, lender, or financial adviser. Do not enter passwords, Social Security numbers, or full account numbers.</footer>
+<footer>Payday Path MVP · Your entries are stored under your signed-in account and synced to its private cloud record when cloud sync is available. A local copy is also kept on this device. This is not a bank, credit bureau, lender, or financial adviser. Do not enter bank passwords, Social Security numbers, or full account numbers.</footer>
+<script src="https://cdn.plaid.com/link/v2/stable/link-initialize.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+<script src="./security.js"></script>
 <script>
-const $=s=>document.querySelector(s), money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(n)||0);
+(async function startPaydayPath() {
+const SUPABASE_URL = "https://dvqxaiatokaaxczprhim.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_TxWGfmj5rvQOHUchrFdHIA_WPu4vQMD";
+const $=s=>document.querySelector(s);
+if (!window.supabase || !window.supabase.createClient) {
+  $("#app").innerHTML = '<section class="card"><h2>Authentication could not load</h2><p class="muted">Check your internet connection and reload Payday Path.</p></section>';
+  return;
+}
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, experimental: { passkey: true } }
+});
+let recoverySession = null;
+let recoveryScreenReady = false;
+let recoveryScreenShown = false;
+function renderRecovery(session) {
+  if (recoveryScreenShown) return;
+  recoveryScreenShown = true;
+  $("#nav").innerHTML = "";
+  $("#auth-status").innerHTML = "";
+  if (!session || !session.user || !session.user.id) {
+    recoveryScreenShown = false;
+    renderAuth("signin", "The password-reset link did not establish a recovery session. Request a fresh link and open it on this same preview site.");
+    return;
+  }
+  $("#app").innerHTML = '<section class="card hero"><h2>Choose a new password</h2><p class="muted">Your recovery link is verified. Set a new password for your existing Payday Path account.</p><form id="recovery-form"><label>New password</label><input name="password" type="password" autocomplete="new-password" minlength="8" required><label>Confirm new password</label><input name="confirmPassword" type="password" autocomplete="new-password" minlength="8" required><div class="actions"><button id="recovery-submit" type="submit">Save new password</button></div></form><p id="recovery-message" class="muted" role="status"></p></section>';
+  $("#recovery-form").onsubmit = async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = Object.fromEntries(new FormData(form));
+    const status = $("#recovery-message");
+    const submit = $("#recovery-submit");
+    if (values.password !== values.confirmPassword) { status.textContent = "The passwords do not match. Please try again."; return; }
+    if (values.password.length < 8) { status.textContent = "Use at least 8 characters for your new password."; return; }
+    submit.disabled = true;
+    status.textContent = "Updating your password…";
+    try {
+      const result = await supabaseClient.auth.updateUser({ password: values.password });
+      if (result.error) throw result.error;
+      history.replaceState(null, "", location.pathname);
+      status.textContent = "Password updated successfully. Returning to Payday Path…";
+      location.reload();
+    } catch (error) {
+      status.textContent = error && error.message ? error.message : "Could not update the password. Request a fresh recovery link and try again.";
+      submit.disabled = false;
+    }
+  };
+}
+supabaseClient.auth.onAuthStateChange((event, session) => {
+  // Keep this callback synchronous; Supabase auth methods inside it can deadlock.
+  if (event === "PASSWORD_RECOVERY") {
+    recoverySession = session;
+    if (recoveryScreenReady) renderRecovery(recoverySession);
+  }
+  if (event === "SIGNED_OUT") location.reload();
+});
+function passkeyAvailable() {
+  return window.isSecureContext && !!window.PublicKeyCredential && !!navigator.credentials &&
+    typeof navigator.credentials.create === "function" && typeof navigator.credentials.get === "function";
+}
+async function signInWithPasskey(statusElement) {
+  const button = $("#auth-passkey");
+  if (!passkeyAvailable()) { statusElement.textContent = "Passkeys are unavailable in this browser. Use email or phone sign-in."; return; }
+  if (button) button.disabled = true;
+  statusElement.textContent = "Waiting for your device passkey…";
+  try {
+    const result = await supabaseClient.auth.signInWithPasskey();
+    if (result.error) throw result.error;
+    location.reload();
+  } catch (error) {
+    const code = error && (error.code || error.error_code);
+    if (code === "webauthn_credential_not_found") {
+      statusElement.textContent = "No passkey is registered for this account on this website yet. Sign in with email or phone, then create one in Security.";
+    } else if (code === "passkey_disabled") {
+      statusElement.textContent = "Passkeys are not enabled for this project yet. Check Supabase Authentication → Passkeys.";
+    } else if (error && error.name === "NotAllowedError") {
+      statusElement.textContent = "Passkey sign-in was cancelled or no matching passkey was available. You can still sign in with email or phone.";
+    } else {
+      statusElement.textContent = error && error.message ? error.message : "Passkey sign-in failed. Use another sign-in method.";
+    }
+    if (button) button.disabled = false;
+  }
+}
+function renderAuth(mode = "signin", message = "", method = "phone") {
+  $("#nav").innerHTML = "";
+  $("#auth-status").innerHTML = "";
+  if (method === "phone") {
+    $("#app").innerHTML = '<section class="card hero"><h2>Sign in with your phone</h2><p class="muted">Sign in or create a Payday Path account with a verified phone number.</p><div id="phone-auth-step"></div><p id="auth-message" class="muted" role="status"></p><button type="button" class="secondary" id="auth-email-toggle">Use email and password instead</button><p class="muted">Apple sign-in is deferred until developer setup is available.</p><button type="button" class="secondary" id="auth-passkey">Sign in with an existing passkey</button><small class="note">Passkey sign-in works only after you register one while signed in. If this is your first time, use email or phone sign-in, then create your passkey in Security. Phone test numbers use a fixed code configured in Supabase.</small></section>';
+    const status = $("#auth-message");
+    let pendingPhone = "";
+    function showPhoneRequest() {
+      $("#phone-auth-step").innerHTML = '<form id="phone-request-form"><label>Phone number (international format)</label><input name="phone" type="tel" autocomplete="tel" inputmode="tel" required maxlength="24" placeholder="(555) 555-2671 or +14155552671"><div class="actions"><button id="phone-request-submit">Send sign-in code</button></div></form>';
+      $("#phone-request-form").onsubmit = async (event) => {
+        event.preventDefault();
+        const submit = $("#phone-request-submit");
+        const enteredPhone = new FormData(event.currentTarget).get("phone").trim();
+        const phoneDigits = enteredPhone.replace(/\D/g, "");
+        if (enteredPhone.startsWith("+")) pendingPhone = "+" + phoneDigits;
+        else if (phoneDigits.length === 10) pendingPhone = "+1" + phoneDigits;
+        else if (phoneDigits.length === 11 && phoneDigits.startsWith("1")) pendingPhone = "+" + phoneDigits;
+        else pendingPhone = "";
+        if (!/^\+[1-9]\d{7,14}$/.test(pendingPhone)) { status.textContent = "Enter a valid phone number. U.S. numbers can be 10 digits; international numbers should include + and the country code."; return; }
+        submit.disabled = true;
+        status.textContent = "Requesting your test code…";
+        try {
+          const result = await supabaseClient.auth.signInWithOtp({ phone: pendingPhone, options: { shouldCreateUser: true } });
+          if (result.error) throw result.error;
+          showPhoneVerify();
+          status.textContent = "Code requested. Enter the code configured for this test number in Supabase.";
+        } catch (error) {
+          status.textContent = error && error.message ? error.message : "Could not request a sign-in code.";
+          submit.disabled = false;
+        }
+      };
+    }
+    function showPhoneVerify() {
+      $("#phone-auth-step").innerHTML = '<form id="phone-verify-form"><label>One-time code</label><input name="token" type="text" inputmode="numeric" autocomplete="one-time-code" required minlength="6" maxlength="10" pattern="[0-9]{6,10}" placeholder="Enter test code"><div class="actions row wrap"><button id="phone-verify-submit">Verify and sign in</button><button type="button" class="secondary" id="phone-change-number">Change number</button></div></form>';
+      $("#phone-verify-form").onsubmit = async (event) => {
+        event.preventDefault();
+        const submit = $("#phone-verify-submit");
+        const token = new FormData(event.currentTarget).get("token").trim();
+        if (!/^\d{6,10}$/.test(token)) { status.textContent = "Enter the numeric code configured for this test number."; return; }
+        submit.disabled = true;
+        status.textContent = "Verifying code…";
+        try {
+          const result = await supabaseClient.auth.verifyOtp({ phone: pendingPhone, token: token, type: "sms" });
+          if (result.error) throw result.error;
+          location.reload();
+        } catch (error) {
+          status.textContent = error && error.message ? error.message : "The code could not be verified.";
+          submit.disabled = false;
+        }
+      };
+      $("#phone-change-number").onclick = () => { status.textContent = ""; showPhoneRequest(); };
+    }
+    $("#auth-email-toggle").onclick = () => renderAuth("signin", "", "email");
+        showPhoneRequest();
+    if (message) status.textContent = message;
+    const passkeyButton = $("#auth-passkey");
+    if (!passkeyAvailable()) passkeyButton.hidden = true;
+    passkeyButton.onclick = () => signInWithPasskey(status);
+    return;
+  }
+  $("#app").innerHTML = '<section class="card hero"><h2>Secure sign in</h2><p class="muted">Sign in to keep your Payday Path data separated by account and authorize your own Sandbox bank connections.</p><form id="auth-form"><label>Email address</label><input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"><label>Password</label><input name="password" type="password" autocomplete="' + (mode === "signup" ? "new-password" : "current-password") + '" minlength="8" required><div class="actions"><button id="auth-submit" type="button">' + (mode === "signup" ? "Create free account" : "Sign in") + '</button></div></form><p id="auth-message" class="muted" role="status"></p>' + (mode === "signin" ? '<button type="button" class="secondary" id="auth-forgot-password">Forgot password?</button>' : '') + '<button type="button" class="secondary" id="auth-toggle">' + (mode === "signup" ? "Already have an account? Sign in" : "New to Payday Path? Create an account") + '</button><button type="button" class="secondary" id="auth-phone-toggle">Sign in with phone</button><p class="muted">Apple sign-in is deferred until developer setup is available.</p><button type="button" class="secondary" id="auth-passkey">Sign in with an existing passkey</button><small class="note">Passkey sign-in works only after you register one while signed in. If this is your first time, sign in with email or phone, then open Security and create your passkey.</small></section>';
+  const status = $("#auth-message");
+  if (message) status.textContent = message;
+  const passkeyButton = $("#auth-passkey");
+  if (!passkeyAvailable()) passkeyButton.hidden = true;
+  passkeyButton.onclick = () => signInWithPasskey(status);
+  // Never authenticate from a native form submit: iOS Password AutoFill can
+  // trigger implicit submission. Authentication is bound only to an explicit
+  // tap on the visible button.
+  $("#auth-form").onsubmit = (event) => {
+    event.preventDefault();
+    status.textContent = "Your saved password is filled in. Tap Sign in to continue.";
+  };
+  $("#auth-submit").onclick = async () => {
+    const submit = $("#auth-submit");
+    const values = Object.fromEntries(new FormData($("#auth-form")));
+    submit.disabled = true;
+    status.textContent = "Please wait…";
+    try {
+      if (mode === "signup") {
+        const result = await supabaseClient.auth.signUp({ email: values.email.trim(), password: values.password, options: { emailRedirectTo: location.origin + location.pathname } });
+        if (result.error) throw result.error;
+        if (result.data.session) location.reload();
+        else status.textContent = "Account created. Check your email for the confirmation link, then return here to sign in.";
+      } else {
+        const result = await supabaseClient.auth.signInWithPassword({ email: values.email.trim(), password: values.password });
+        if (result.error) throw result.error;
+        location.reload();
+      }
+    } catch (error) {
+      status.textContent = error && error.message ? error.message : "Authentication failed. Please try again.";
+    } finally {
+      submit.disabled = false;
+    }
+  };
+  if (mode === "signin") {
+    $("#auth-forgot-password").onclick = async () => {
+      const email = $("#auth-form").elements.email.value.trim();
+      const emailInput = $("#auth-form").elements.email;
+      if (!email || !emailInput.checkValidity()) {
+        status.textContent = "Enter the email address for your existing Payday Path account first.";
+        emailInput.focus();
+        return;
+      }
+      const recoveryButton = $("#auth-forgot-password");
+      recoveryButton.disabled = true;
+      status.textContent = "Requesting a secure password-reset link…";
+      try {
+        const result = await supabaseClient.auth.resetPasswordForEmail(email, {
+          redirectTo: location.origin + location.pathname
+        });
+        if (result.error) throw result.error;
+        status.textContent = "If an account exists for that address, Supabase will send a password-reset link. Open it on this same preview site to choose a new password.";
+      } catch (error) {
+        status.textContent = error && error.message ? error.message : "Could not request a password-reset link.";
+      } finally {
+        recoveryButton.disabled = false;
+      }
+    };
+  }
+  $("#auth-toggle").onclick = () => renderAuth(mode === "signup" ? "signin" : "signup", "", "email");
+  $("#auth-phone-toggle").onclick = () => renderAuth("signin", "", "phone");
+  }
+let sessionResult;
+try { sessionResult = await supabaseClient.auth.getSession(); }
+catch {
+  if (recoverySession) { recoveryScreenReady = true; renderRecovery(recoverySession); return; }
+  renderAuth("signin", "Could not contact Supabase. Check your connection and try again.");
+  return;
+}
+recoveryScreenReady = true;
+if (recoverySession) { renderRecovery(recoverySession); return; }
+if (sessionResult.error) { renderAuth("signin", sessionResult.error.message); return; }
+const session = sessionResult.data.session;
+if (!session || !session.user || !session.user.id) { renderAuth(); return; }
+const DATA_KEY = "paydayPathData:" + session.user.id;
+$("#auth-status").innerHTML = '<div class="row wrap"><span class="muted">Signed in as ' + String(session.user.email || "your account").replace(/[&<>"]/g, "") + '</span><button type="button" class="secondary" id="sign-out">Sign out</button></div>' + (session.user.phone ? '<p class="muted">Verified phone: ' + String(session.user.phone).replace(/[&<>"]/g, "") + '</p>' : '<details class="phone-link"><summary>Link a phone for faster sign-in</summary><p>Link a test phone to this existing account. This preserves your current account and its local data identity.</p><form id="phone-link-form"><label>Phone number (international format)</label><input name="phone" type="tel" autocomplete="tel" inputmode="tel" required maxlength="16" placeholder="+14155552671" pattern="[+][1-9][0-9]{7,14}"><div class="actions"><button id="phone-link-submit">Send verification code</button></div></form><p id="phone-link-message" class="muted" role="status"></p></details>');
+$("#sign-out").onclick = async () => { await supabaseClient.auth.signOut(); location.reload(); };
+if (!session.user.phone) {
+  $("#phone-link-form").onsubmit = async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const submit = $("#phone-link-submit");
+    const status = $("#phone-link-message");
+    const phone = new FormData(form).get("phone").trim();
+    if (!/^\+[1-9]\d{7,14}$/.test(phone)) { status.textContent = "Enter a valid phone number with country code."; return; }
+    submit.disabled = true;
+    status.textContent = "Requesting phone verification…";
+    try {
+      const result = await supabaseClient.auth.updateUser({ phone: phone });
+      if (result.error) throw result.error;
+      const panel = form.parentElement;
+      panel.innerHTML = '<p>Enter the verification code configured for this test number.</p><form id="phone-link-verify-form"><label>One-time code</label><input name="token" inputmode="numeric" autocomplete="one-time-code" required minlength="6" maxlength="10" pattern="[0-9]{6,10}" placeholder="Enter test code"><div class="actions"><button id="phone-link-verify-submit">Verify and link phone</button></div></form><p id="phone-link-verify-message" class="muted" role="status"></p>';
+      $("#phone-link-verify-form").onsubmit = async (verifyEvent) => {
+        verifyEvent.preventDefault();
+        const verifySubmit = $("#phone-link-verify-submit");
+        const token = new FormData(verifyEvent.currentTarget).get("token").trim();
+        if (!/^\d{6,10}$/.test(token)) { $("#phone-link-verify-message").textContent = "Enter the numeric verification code."; return; }
+        verifySubmit.disabled = true;
+        $("#phone-link-verify-message").textContent = "Verifying and linking…";
+        try {
+          const verified = await supabaseClient.auth.verifyOtp({ phone: phone, token: token, type: "phone_change" });
+          if (verified.error) throw verified.error;
+          location.reload();
+        } catch (error) {
+          $("#phone-link-verify-message").textContent = error && error.message ? error.message : "Phone verification failed.";
+          verifySubmit.disabled = false;
+        }
+      };
+    } catch (error) {
+      status.textContent = error && error.message ? error.message : "Could not request phone verification.";
+      submit.disabled = false;
+    }
+  };
+}
+
+const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(n)||0);
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
-const defaults={income:4000,frequency:'Monthly',alloc:{bills:1800,essentials:650,savings:300},transactions:[],bills:[],goals:[{id:1,name:'Emergency Fund',target:2000,saved:500}],credit:[],scoreNotes:[]};
-const freshData=()=>JSON.parse(JSON.stringify(defaults));
-let data;try{data={...freshData(),...JSON.parse(localStorage.getItem('paydayPathData')||'{}')};}catch{data=freshData()}
-let page='Home';
-function save(){localStorage.setItem('paydayPathData',JSON.stringify(data));render()}
-const pages=['Home','Transactions','Bills','Paycheck','Savings','Credit Builder','Reports'];
+const Security=window.PaydayPathSecurity;
+const esc=Security.escapeHtmlText, escAttr=Security.escapeHtmlAttribute;
+const freshData=Security.freshData;
+let data;try{data=Security.normalizeData(JSON.parse(localStorage.getItem(DATA_KEY)||'{}'));}catch{data=Security.freshData()}
+let lastPersistedData=Security.cloneData(data);
+let cloudVersion=0;
+let cloudSyncReady=false;
+let cloudSyncBlocked=false;
+let cloudSyncQueue=Promise.resolve();
+let cloudSyncState='connecting';
+const CLOUD_VERSION_KEY='paydayPathCloudVersion:'+session.user.id;
+function setCloudSyncStatus(message){const element=$('#cloud-sync-status');if(element)element.textContent=message;}
+function dataContent(value){
+  const copy=Security.cloneData(value);
+  ['transactions','bills','goals','credit','scoreNotes','creditPayments'].forEach(key=>{copy[key]=copy[key].map(record=>{const item={...record};delete item.id;return item;});});
+  return JSON.stringify(copy);
+}
+async function saveCloudSnapshot(snapshot){
+  if(!cloudSyncReady||cloudSyncBlocked)return;
+  cloudSyncState='syncing';
+  setCloudSyncStatus('Saving your latest changes to your private account…');
+  const result=await supabaseClient.rpc('save_my_financial_data',{p_data:snapshot,p_expected_version:cloudVersion});
+  if(result.error)throw result.error;
+  const saved=Array.isArray(result.data)?result.data[0]:result.data;
+  const nextVersion=Number(saved&&saved.saved_version);
+  if(!Number.isSafeInteger(nextVersion)||nextVersion<=cloudVersion)throw new Error('The cloud save returned an invalid version.');
+  cloudVersion=nextVersion;
+  localStorage.setItem(CLOUD_VERSION_KEY,String(cloudVersion));
+  cloudSyncState='synced';
+  setCloudSyncStatus('Cloud sync is up to date. Your data is private to your account.');
+}
+async function applyRemoteRecord(record){
+  const remoteData=Security.normalizeData(record.data);
+  const remoteVersion=Number(record.version);
+  if(!Number.isSafeInteger(remoteVersion)||remoteVersion<1)throw new Error('The cloud record version is invalid.');
+  const knownLocalVersion=Number(localStorage.getItem(CLOUD_VERSION_KEY)||0);
+  const localSnapshot=Security.cloneData(data);
+  const localHasUserData=dataContent(localSnapshot)!==dataContent(Security.freshData());
+  const differsFromRemote=dataContent(localSnapshot)!==dataContent(remoteData);
+  if(differsFromRemote&&localHasUserData&&(knownLocalVersion===0||knownLocalVersion!==remoteVersion)){
+    cloudVersion=remoteVersion;
+    cloudSyncReady=false;
+    cloudSyncBlocked=true;
+    throw new Error('LOCAL_CLOUD_CONFLICT: local changes were preserved. Export a backup before choosing which copy to keep.');
+  }
+  cloudVersion=remoteVersion;
+  if(differsFromRemote&&localHasUserData&&knownLocalVersion===remoteVersion){
+    cloudSyncReady=true;
+    await saveCloudSnapshot(localSnapshot);
+  }else{
+    data=remoteData;
+    localStorage.setItem(DATA_KEY,JSON.stringify(data));
+    lastPersistedData=Security.cloneData(data);
+    localStorage.setItem(CLOUD_VERSION_KEY,String(cloudVersion));
+  }
+}
+async function initializeCloudData(){
+  setCloudSyncStatus('Connecting to your private account data…');
+  try{
+    const remote=await supabaseClient.from('user_financial_data').select('data,version').maybeSingle();
+    if(remote.error)throw remote.error;
+    if(remote.data){
+      await applyRemoteRecord(remote.data);
+    }else{
+      const seeded=await supabaseClient.rpc('save_my_financial_data',{p_data:data,p_expected_version:0});
+      if(seeded.error){
+        const raced=await supabaseClient.from('user_financial_data').select('data,version').maybeSingle();
+        if(raced.error||!raced.data)throw seeded.error;
+        await applyRemoteRecord(raced.data);
+      }else{
+        const row=Array.isArray(seeded.data)?seeded.data[0]:seeded.data;
+        cloudVersion=Number(row&&row.saved_version);
+        if(!Number.isSafeInteger(cloudVersion)||cloudVersion<1)throw new Error('The initial cloud save returned an invalid version.');
+        localStorage.setItem(CLOUD_VERSION_KEY,String(cloudVersion));
+      }
+    }
+    cloudSyncReady=true;
+    cloudSyncBlocked=false;
+    cloudSyncState='synced';
+    setCloudSyncStatus('Cloud sync is active. Your data is private to your account.');
+  }catch(error){
+    cloudSyncReady=false;
+    cloudSyncBlocked=true;
+    cloudSyncState='local-only';
+    const message=error&&error.message?error.message:'Check the Supabase database migration and connection.';
+    setCloudSyncStatus(message.startsWith('LOCAL_CLOUD_CONFLICT:')?message.slice('LOCAL_CLOUD_CONFLICT:'.length):'Cloud sync is not configured or unavailable. Changes remain on this device only. '+message);
+  }
+}
+const PLAID_PENDING_LINK_TOKEN_KEY = 'paydayPathPlaidPendingLinkToken:' + session.user.id;
+const hasPlaidOAuthReturn = new URLSearchParams(location.search).has('oauth_state_id');
+let page = hasPlaidOAuthReturn ? 'Bank Connections' : 'Home';
+let txFilters={search:'',type:'All',category:'All',from:'',to:''};
+let billFilter='All';
+function save(){const result=Security.persistData(localStorage,DATA_KEY,data,lastPersistedData);if(!result.ok){data=result.data;alert('Payday Path could not save this change. Your browser storage may be full or unavailable. Your previous saved data has been restored.');render();return false;}lastPersistedData=Security.cloneData(data);const snapshot=Security.cloneData(data);if(cloudSyncReady&&!cloudSyncBlocked){cloudSyncQueue=cloudSyncQueue.then(()=>saveCloudSnapshot(snapshot)).catch(error=>{cloudSyncBlocked=true;cloudSyncState='error';setCloudSyncStatus('Cloud sync paused to protect your data. Your latest changes are saved on this device. Refresh after resolving the sync conflict or database issue. '+(error&&error.message?error.message:''));});}render();return true;}
+const pages=['Home','Transactions','Bills','Paycheck','Savings','Credit Builder','Bank Connections','Reports','Security'];
 function nav(){ $('#nav').innerHTML=pages.map(p=>`<button class="${page===p?'active':''}" data-page="${p}">${p}</button>`).join('');$('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{page=b.dataset.page;render()})
 }
 function sum(arr,fn){return arr.reduce((s,x)=>s+fn(x),0)}
-function dashboard(){let inc=sum(data.transactions.filter(t=>t.type==='Income'),t=>+t.amount),spent=sum(data.transactions.filter(t=>t.type==='Expense'),t=>+t.amount),unpaid=sum(data.bills.filter(b=>!b.paid),b=>+b.amount),saved=sum(data.goals,g=>+g.saved),remaining=+data.income-(+data.alloc.bills||0)-(+data.alloc.essentials||0)-(+data.alloc.savings||0);
-return `<section class="card hero"><div class="muted">Available after planned allocations</div><div class="big">${money(remaining)}</div><div class="muted">Based on your paycheck plan</div></section>
-<div class="grid">
-<div class="card"><div class="muted">Tracked income</div><div class="metric">${money(inc)}</div></div>
-<div class="card"><div class="muted">Tracked spending</div><div class="metric">${money(spent)}</div></div>
-<div class="card"><div class="muted">Unpaid bills</div><div class="metric">${money(unpaid)}</div></div>
-<div class="card"><div class="muted">Savings recorded</div><div class="metric">${money(saved)}</div></div></div>
-<section class="card"><h2>Recent activity</h2>${data.transactions.slice(-5).reverse().map(t=>`<div class="item row"><div><b>${esc(t.name)}</b><div class="muted">${esc(t.category)} · ${t.date}</div></div><b class="${t.type==='Income'?'good':'bad'}">${t.type==='Income'?'+':'−'}${money(t.amount)}</b></div>`).join('')||'<div class="empty">Your transactions will appear here.</div>'}</section>
-<section class="card"><h2>Quick start</h2><div class="row wrap">${['Transactions','Bills','Paycheck','Savings','Credit Builder'].map(p=>`<button class="secondary" data-jump="${p}">${p}</button>`).join('')}</div></section>`}
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function transactions(){return `<section class="card"><h2>Add transaction</h2><form id="tx"><label>Description</label><input name="name" required maxlength="60" placeholder="e.g. Groceries"><div class="two"><div><label>Type</label><select name="type"><option>Expense</option><option>Income</option></select></div><div><label>Amount ($)</label><input name="amount" type="number" min=".01" step=".01" required></div></div><label>Category</label><select name="category">${['Food','Housing','Transportation','Utilities','Entertainment','Health','Paycheck','Other'].map(x=>`<option>${x}</option>`).join('')}</select><label>Date</label><input name="date" type="date" value="${today()}" required><div class="actions"><button>Add transaction</button></div></form></section>
-<section class="card"><h2>Transaction history</h2>${data.transactions.slice().reverse().map(t=>`<div class="item row"><div><b>${esc(t.name)}</b><div class="muted">${esc(t.category)} · ${t.date} · ${t.type}</div></div><div class="row"><b class="${t.type==='Income'?'good':'bad'}">${t.type==='Income'?'+':'−'}${money(t.amount)}</b><button class="danger" data-delete-tx="${t.id}">Delete</button></div></div>`).join('')||'<div class="empty">No transactions yet.</div>'}</section>`}
-function bills(){return `<section class="card"><h2>Add a bill</h2><form id="bill"><label>Bill name</label><input name="name" required maxlength="60" placeholder="e.g. Electricity"><div class="two"><div><label>Amount ($)</label><input name="amount" type="number" min=".01" step=".01" required></div><div><label>Due date</label><input name="date" type="date" required></div></div><div class="actions"><button>Add bill</button></div></form></section><section class="card"><h2>Bill schedule</h2>${data.bills.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(b=>`<div class="item row"><div><b>${esc(b.name)}</b><div class="muted">Due ${b.date} · ${money(b.amount)}</div></div><div class="row"><label style="margin:0"><input type="checkbox" data-paid="${b.id}" ${b.paid?'checked':''} style="width:auto"> Paid</label><button class="danger" data-delete-bill="${b.id}">×</button></div></div>`).join('')||'<div class="empty">No bills added yet.</div>'}</section>`}
+function dashboard(){
+let inc=sum(data.transactions.filter(t=>t.type==='Income'),t=>+t.amount),spent=sum(data.transactions.filter(t=>t.type==='Expense'),t=>+t.amount),unpaid=sum(data.bills.filter(b=>!b.paid),b=>+b.amount),saved=sum(data.goals,g=>+g.saved),remaining=+data.income-(+data.alloc.bills||0)-(+data.alloc.essentials||0)-(+data.alloc.savings||0);
+let upcoming=data.bills.filter(b=>!b.paid&&b.date>=today()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);
+let goals=data.goals.slice(0,3);
+return '<section class="card hero"><div class="muted">Available after planned allocations</div><div class="big">'+money(remaining)+'</div><div class="muted">Based on your paycheck plan</div><div class="row wrap"><span class="pill">Personal money overview</span><span class="muted">Your entries stay on this device</span></div></section>'+
+'<div class="grid"><div class="card"><div class="muted">Tracked income</div><div class="metric good">'+money(inc)+'</div></div><div class="card"><div class="muted">Tracked spending</div><div class="metric bad">'+money(spent)+'</div></div><div class="card"><div class="muted">Unpaid bills</div><div class="metric">'+money(unpaid)+'</div></div><div class="card"><div class="muted">Savings recorded</div><div class="metric">'+money(saved)+'</div></div></div>'+
+'<section class="card"><div class="row wrap"><h2>Upcoming bills</h2><button class="secondary" data-jump="Bills">View bills</button></div>'+
+(upcoming.map(b=>'<div class="item row"><div><b>'+esc(b.name)+'</b><div class="muted">Due '+esc(b.date)+'</div></div><div class="row"><b>'+money(b.amount)+'</b><span class="pill">'+(b.date===today()?'Due today':'Upcoming')+'</span></div></div>').join('')||'<div class="empty">No unpaid future bills recorded.</div>')+'</section>'+
+'<section class="card"><div class="row wrap"><h2>Savings goals</h2><button class="secondary" data-jump="Savings">View goals</button></div>'+
+(goals.map(g=>{let pct=Math.max(0,Math.min(100,+g.saved/+g.target*100));return '<div class="item"><div class="row"><b>'+esc(g.name)+'</b><b>'+pct.toFixed(0)+'%</b></div><div class="progress"><span style="width:'+pct+'%"></span></div><div class="muted">'+money(g.saved)+' of '+money(g.target)+'</div></div>'}).join('')||'<div class="empty">Create a goal to start tracking savings.</div>')+'</section>'+
+'<section class="card"><h2>Recent activity</h2>'+(data.transactions.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5).map(t=>'<div class="item row"><div><b>'+esc(t.name)+'</b><div class="muted">'+esc(t.category)+' · '+esc(t.date)+'</div></div><b class="'+(t.type==='Income'?'good':'bad')+'">'+(t.type==='Income'?'+':'−')+money(t.amount)+'</b></div>').join('')||'<div class="empty">Your transactions will appear here.</div>')+'</section>'+
+'<section class="card"><h2>Quick actions</h2><div class="row wrap">'+['Transactions','Bills','Paycheck','Savings','Credit Builder'].map(p=>'<button class="secondary" data-jump="'+escAttr(p)+'">'+esc(p)+'</button>').join('')+'</div></section>';
+}
+function transactions(){
+let rows=data.transactions.filter(t=>{
+let q=txFilters.search.toLowerCase(),matchText=!q||(t.name+' '+t.category).toLowerCase().includes(q);
+return matchText&&(txFilters.type==='All'||t.type===txFilters.type)&&(txFilters.category==='All'||t.category===txFilters.category)&&(!txFilters.from||t.date>=txFilters.from)&&(!txFilters.to||t.date<=txFilters.to);
+}).sort((a,b)=>b.date.localeCompare(a.date));
+let inc=sum(rows.filter(t=>t.type==='Income'),t=>+t.amount),exp=sum(rows.filter(t=>t.type==='Expense'),t=>+t.amount);
+return '<section class="card"><h2>Add transaction</h2><form id="tx"><label>Description</label><input name="name" required maxlength="60" placeholder="e.g. Groceries"><div class="two"><div><label>Type</label><select name="type"><option>Expense</option><option>Income</option></select></div><div><label>Amount ($)</label><input name="amount" type="number" min=".01" step=".01" required></div></div><label>Category</label><select name="category">'+['Food','Housing','Transportation','Utilities','Entertainment','Health','Paycheck','Other'].map(x=>'<option>'+x+'</option>').join('')+'</select><label>Date</label><input name="date" type="date" value="'+today()+'" required><div class="actions"><button>Add transaction</button></div></form></section>'+
+'<section class="card"><h2>Transaction overview</h2><div class="grid"><div><div class="muted">Income in view</div><div class="metric good">'+money(inc)+'</div></div><div><div class="muted">Expenses in view</div><div class="metric bad">'+money(exp)+'</div></div><div><div class="muted">Net in view</div><div class="metric">'+money(inc-exp)+'</div></div></div></section>'+
+'<section class="card"><h2>Find transactions</h2><form id="tx-filter"><label>Search description or category</label><input name="search" maxlength="60" value="'+escAttr(txFilters.search)+'" placeholder="Search transactions"><div class="two"><div><label>Type</label><select name="type">'+['All','Income','Expense'].map(x=>'<option '+(txFilters.type===x?'selected':'')+'>'+x+'</option>').join('')+'</select></div><div><label>Category</label><select name="category">'+['All','Food','Housing','Transportation','Utilities','Entertainment','Health','Paycheck','Other'].map(x=>'<option '+(txFilters.category===x?'selected':'')+'>'+x+'</option>').join('')+'</select></div></div><div class="two"><div><label>From</label><input name="from" type="date" value="'+escAttr(txFilters.from)+'"></div><div><label>Through</label><input name="to" type="date" value="'+escAttr(txFilters.to)+'"></div></div><div class="actions row wrap"><button>Apply filters</button><button type="button" class="secondary" id="clear-tx-filters">Clear filters</button></div></form></section>'+
+'<section class="card"><div class="row wrap"><h2>Transaction history</h2><span class="pill">'+rows.length+' shown</span></div>'+
+(rows.map(t=>'<div class="item row"><div><b>'+esc(t.name)+'</b><div class="muted">'+esc(t.category)+' · '+esc(t.date)+' · '+esc(t.type)+'</div></div><div class="row"><b class="'+(t.type==='Income'?'good':'bad')+'">'+(t.type==='Income'?'+':'−')+money(t.amount)+'</b><button class="danger" data-delete-tx="'+escAttr(t.id)+'">Delete</button></div></div>').join('')||'<div class="empty">No transactions match these filters.</div>')+'</section>';
+}
+function bills(){
+let sorted=data.bills.slice().sort((a,b)=>a.date.localeCompare(b.date));
+let unpaid=sorted.filter(b=>!b.paid),paid=sorted.filter(b=>b.paid),overdue=unpaid.filter(b=>b.date<today()),dueSoon=unpaid.filter(b=>b.date>=today()&&b.date<=new Date(Date.now()+7*86400000).toISOString().slice(0,10));
+let rows=sorted.filter(b=>billFilter==='All'||(billFilter==='Paid'&&b.paid)||(billFilter==='Unpaid'&&!b.paid)||(billFilter==='Overdue'&&!b.paid&&b.date<today())||(billFilter==='Due soon'&&!b.paid&&b.date>=today()&&b.date<=new Date(Date.now()+7*86400000).toISOString().slice(0,10)));
+return '<section class="card"><h2>Add a bill</h2><form id="bill"><label>Bill name</label><input name="name" required maxlength="60" placeholder="e.g. Electricity"><div class="two"><div><label>Amount ($)</label><input name="amount" type="number" min=".01" step=".01" required></div><div><label>Due date</label><input name="date" type="date" required></div></div><div class="actions"><button>Add bill</button></div></form></section>'+
+'<section class="card"><h2>Bill overview</h2><div class="grid"><div><div class="muted">Unpaid total</div><div class="metric">'+money(sum(unpaid,b=>+b.amount))+'</div></div><div><div class="muted">Paid total</div><div class="metric good">'+money(sum(paid,b=>+b.amount))+'</div></div><div><div class="muted">Overdue</div><div class="metric '+(overdue.length?'bad':'good')+'">'+overdue.length+'</div></div><div><div class="muted">Due in 7 days</div><div class="metric">'+dueSoon.length+'</div></div></div></section>'+
+'<section class="card"><div class="row wrap"><h2>Bill schedule</h2><span class="pill">'+rows.length+' shown</span></div><div class="row wrap">'+['All','Unpaid','Due soon','Overdue','Paid'].map(x=>'<button type="button" class="'+(billFilter===x?'':'secondary')+'" data-bill-filter="'+x+'">'+x+'</button>').join('')+'</div>'+
+(rows.map(b=>{let status=b.paid?'Paid':b.date<today()?'Overdue':b.date===today()?'Due today':b.date<=new Date(Date.now()+7*86400000).toISOString().slice(0,10)?'Due soon':'Upcoming';return '<div class="item row"><div><b>'+esc(b.name)+'</b><div class="muted">Due '+esc(b.date)+' · '+money(b.amount)+'</div><span class="pill">'+status+'</span></div><div class="row"><label style="margin:0"><input type="checkbox" data-paid="'+escAttr(b.id)+'" '+(b.paid?'checked':'')+' style="width:auto"> Paid</label><button class="danger" data-delete-bill="'+escAttr(b.id)+'" aria-label="Delete '+escAttr(b.name)+'">×</button></div></div>'}).join('')||'<div class="empty">No bills in this view.</div>')+'</section>';
+}
 function paycheck(){let r=+data.income-(+data.alloc.bills||0)-(+data.alloc.essentials||0)-(+data.alloc.savings||0);return `<section class="card"><h2>Paycheck planner</h2><form id="plan"><label>Planned take-home income ($)</label><input name="income" type="number" min="0" step=".01" value="${data.income}"><label>Pay frequency</label><select name="frequency">${['Weekly','Biweekly','Twice monthly','Monthly','Irregular'].map(x=>`<option ${data.frequency===x?'selected':''}>${x}</option>`).join('')}</select><label>Bills and debt ($)</label><input name="bills" type="number" min="0" step=".01" value="${data.alloc.bills}"><label>Essentials and everyday spending ($)</label><input name="essentials" type="number" min="0" step=".01" value="${data.alloc.essentials}"><label>Savings contribution ($)</label><input name="savings" type="number" min="0" step=".01" value="${data.alloc.savings}"><div class="actions"><button>Save plan</button></div></form><hr style="border-color:var(--line);margin:18px 0"><div class="muted">Remaining after allocations</div><div class="big ${r<0?'bad':'good'}">${money(r)}</div>${r<0?'<div class="bad">Your allocations exceed your planned income.</div>':'<div class="good">Your allocations fit within your planned income.</div>'}</section>`}
-function savings(){return `<section class="card"><h2>Create a savings goal</h2><form id="goal"><label>Goal name</label><input name="name" required maxlength="50" placeholder="e.g. Emergency fund"><div class="two"><div><label>Target ($)</label><input name="target" type="number" min=".01" step=".01" required></div><div><label>Already saved ($)</label><input name="saved" type="number" min="0" step=".01" value="0"></div></div><div class="actions"><button>Create goal</button></div></form></section><section class="card"><h2>Your goals</h2>${data.goals.map(g=>`<div class="item"><div class="row"><b>${esc(g.name)}</b><b>${Math.min(100,g.saved/g.target*100).toFixed(0)}%</b></div><div class="progress"><span style="width:${Math.min(100,g.saved/g.target*100)}%"></span></div><div class="row"><span class="muted">${money(g.saved)} saved of ${money(g.target)}</span><div class="row"><button data-add-goal="${g.id}" class="secondary">Add $25</button><button data-delete-goal="${g.id}" class="danger">×</button></div></div></div>`).join('')||'<div class="empty">No savings goals yet.</div>'}</section>`}
-function credit(){let cards=data.credit.filter(a=>['Credit card','Secured card'].includes(a.kind)),bal=sum(cards,a=>+a.balance),lim=sum(cards,a=>+a.limit),util=lim?bal/lim*100:0;return `<section class="card hero"><div class="muted">Tracked card utilization</div><div class="big">${lim?util.toFixed(1)+'%':'Not available'}</div><div class="muted">Balances ${money(bal)} · Limits ${money(lim)}</div><div class="progress"><span style="width:${Math.min(100,util)}%;background:${util>30?'var(--peach)':'var(--green)'}"></span></div><small class="note">Lower utilization is generally preferable. This is a manual calculation, not a credit-score prediction.</small></section>
-<section class="card"><h2>Add credit account</h2><form id="credit"><label>Nickname (no account numbers)</label><input name="name" required maxlength="50" placeholder="e.g. Secured card"><label>Account type</label><select name="kind">${['Secured card','Credit card','Credit-builder loan','Other installment loan'].map(x=>`<option>${x}</option>`).join('')}</select><div class="two"><div><label>Balance ($)</label><input name="balance" type="number" min="0" step=".01" value="0" required></div><div><label>Limit ($, cards only)</label><input name="limit" type="number" min="0" step=".01" value="0"></div></div><label>Next due date</label><input name="due" type="date"><div class="actions"><button>Add account</button></div></form></section>
-<section class="card"><h2>Credit accounts</h2>${data.credit.map(a=>`<div class="item row"><div><b>${esc(a.name)}</b><div class="muted">${a.kind} · Balance ${money(a.balance)} · Due ${a.due||'Not set'}</div></div><div class="row"><label style="margin:0"><input type="checkbox" data-credit-paid="${a.id}" ${a.paid?'checked':''} style="width:auto"> Paid</label><button class="danger" data-delete-credit="${a.id}">×</button></div></div>`).join('')||'<div class="empty">No accounts added.</div>'}</section>
-<section class="card"><h2>Credit habits checklist</h2>${['Pay at least the required amount by the due date','Keep card balances comfortably below limits','Review credit reports for errors','Confirm which bureaus receive account payment data'].map((x,i)=>`<div class="item"><label style="margin:0"><input type="checkbox" data-habit="${i}" ${data.habits?.[i]?'checked':''} style="width:auto"> ${x}</label></div>`).join('')}<p><a href="https://www.annualcreditreport.com/" target="_blank" rel="noopener" style="color:var(--green)">Official free credit reports ↗</a></p><small class="note">This tool does not contact lenders or credit bureaus, verify payments, or report payment history. A checked box is your own note, not proof of reporting.</small></section>`}
-function reports(){let inc=sum(data.transactions.filter(t=>t.type==='Income'),t=>+t.amount),exp=sum(data.transactions.filter(t=>t.type==='Expense'),t=>+t.amount);let cats=['Food','Housing','Transportation','Utilities','Entertainment','Health','Other'];return `<section class="card"><h2>Cash-flow summary</h2><div class="grid"><div><div class="muted">Income recorded</div><div class="metric good">${money(inc)}</div></div><div><div class="muted">Expenses recorded</div><div class="metric bad">${money(exp)}</div></div><div><div class="muted">Net tracked cash flow</div><div class="metric">${money(inc-exp)}</div></div></div></section><section class="card"><h2>Spending by category</h2>${cats.map(c=>{let v=sum(data.transactions.filter(t=>t.type==='Expense'&&t.category===c),t=>+t.amount);return v?`<div class="item"><div class="row"><b>${c}</b><b>${money(v)}</b></div><div class="progress"><span style="width:${exp?v/exp*100:0}%"></span></div></div>`:''}).join('')||'<div class="empty">Add expenses to see category reports.</div>'}<small class="note">Reports use all recorded transactions. Date filtering and export are planned improvements.</small></section><section class="card"><h2>Your data</h2><div class="row wrap"><button id="export" class="secondary">Download backup</button><button id="reset" class="danger">Erase local data</button></div><small class="note">Backup downloads a JSON file. Keep it somewhere private. Erasing local data cannot be undone.</small></section>`}
-function render(){nav();let views={'Home':dashboard,'Transactions':transactions,'Bills':bills,'Paycheck':paycheck,'Savings':savings,'Credit Builder':credit,'Reports':reports};$('#app').innerHTML=views[page]();
+function savings(){
+let total=sum(data.goals,g=>+g.saved),target=sum(data.goals,g=>+g.target);
+return '<section class="card hero"><div class="muted">Total savings tracked</div><div class="big">'+money(total)+'</div><div class="muted">Across '+data.goals.length+' active goals · '+money(Math.max(0,target-total))+' remaining to targets</div></section>'+
+'<section class="card"><h2>Create a savings goal</h2><form id="goal"><label>Goal name</label><input name="name" required maxlength="50" placeholder="e.g. Emergency fund"><div class="two"><div><label>Target ($)</label><input name="target" type="number" min=".01" step=".01" required></div><div><label>Already saved ($)</label><input name="saved" type="number" min="0" step=".01" value="0"></div></div><div class="actions"><button>Create goal</button></div></form></section>'+
+'<section class="card"><div class="row wrap"><h2>Your goals</h2><span class="pill">'+data.goals.length+' goals</span></div>'+
+(data.goals.map(g=>{let pct=Math.max(0,Math.min(100,+g.saved/+g.target*100)),left=Math.max(0,+g.target-+g.saved);return '<div class="item"><div class="row"><b>'+esc(g.name)+'</b><b>'+pct.toFixed(0)+'%</b></div><div class="progress"><span style="width:'+pct+'%"></span></div><div class="row wrap"><span class="muted">'+money(g.saved)+' saved of '+money(g.target)+'</span><span class="muted">'+money(left)+' to go</span></div><form class="goal-move" data-goal-move="'+escAttr(g.id)+'"><div class="two"><div><label>Action</label><select name="direction"><option value="deposit">Add savings</option><option value="withdraw">Withdraw</option></select></div><div><label>Amount ($)</label><input name="amount" type="number" min=".01" step=".01" required placeholder="0.00"></div></div><div class="actions row wrap"><button class="secondary">Update goal</button><button type="button" class="danger" data-delete-goal="'+escAttr(g.id)+'">Delete goal</button></div></form></div>'}).join('')||'<div class="empty">No savings goals yet. Create one to begin tracking progress.</div>')+
+'<small class="note">Deposits and withdrawals update the saved balance you track here. This is a planning tool and does not move money between accounts.</small></section>';
+}
+function credit(){
+let cards=data.credit.filter(a=>['Credit card','Secured card'].includes(a.kind)),bal=sum(cards,a=>+a.balance),lim=sum(cards,a=>+a.limit),available=Math.max(0,lim-bal),util=lim?bal/lim*100:0,habitCount=(data.habits||[]).filter(Boolean).length;
+let due=data.credit.filter(a=>a.due).slice().sort((a,b)=>a.due.localeCompare(b.due));
+let scores=(data.scoreNotes||[]).slice().sort((a,b)=>b.date.localeCompare(a.date)),latest=scores[0],target=latest?latest.target:700;
+let scorePct=latest?(target<=300||latest.score>=target?100:Math.max(0,Math.min(100,(latest.score-300)/(target-300)*100))):0;
+let payments=(data.creditPayments||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
+return '<section class="card hero"><div class="muted">Your manually recorded credit score</div><div class="big">'+(latest?latest.score+' / 850':'Not recorded')+'</div><div class="muted">'+(latest?'Target: '+latest.target+' · Updated '+esc(latest.date):'Add a score snapshot to track progress toward your goal')+'</div>'+(latest?'<div class="progress"><span style="width:'+scorePct+'%;background:var(--blue)"></span></div><div class="muted">'+scorePct.toFixed(0)+'% of target progress</div>':'')+'<small class="note">Score values are entered by you and are not fetched, verified, or predicted by Payday Path.</small></section>'+
+'<section class="card"><h2>Record score progress</h2><form id="score-note"><div class="two"><div><label>Current score (300–850)</label><input name="score" type="number" min="300" max="850" step="1" required></div><div><label>Target score (300–850)</label><input name="target" type="number" min="300" max="850" step="1" value="'+target+'" required></div></div><label>As of date</label><input name="date" type="date" value="'+today()+'" required><div class="actions"><button>Save score snapshot</button></div></form></section>'+
+'<section class="card"><h2>Score history</h2>'+(scores.slice(0,5).map(x=>'<div class="item row"><div><b>'+x.score+' points</b><div class="muted">Target '+x.target+' · '+esc(x.date)+'</div></div><span class="pill">'+(x.score>=x.target?'Target reached':Math.max(0,x.target-x.score)+' to target')+'</span></div>').join('')||'<div class="empty">No score snapshots recorded yet.</div>')+'</section>'+
+'<section class="card"><h2>Card utilization and available credit</h2><div class="grid"><div><div class="muted">Utilization</div><div class="metric">'+(lim?util.toFixed(1)+'%':'Not available')+'</div></div><div><div class="muted">Card balances</div><div class="metric">'+money(bal)+'</div></div><div><div class="muted">Total limits</div><div class="metric">'+money(lim)+'</div></div><div><div class="muted">Available credit</div><div class="metric">'+money(available)+'</div></div></div><div class="progress"><span style="width:'+Math.max(0,Math.min(100,util))+'%;background:'+(util>30?'var(--red)':'var(--green)')+'"></span></div><small class="note">Lower utilization is generally preferable. This is a manual calculation from the balances and limits you enter.</small></section>'+
+'<section class="card"><h2>Credit progress habits</h2><div class="row wrap"><b>'+habitCount+' of 4 checked</b><span class="pill">'+Math.round(habitCount/4*100)+'% complete</span></div><div class="progress"><span style="width:'+(habitCount/4*100)+'%"></span></div>'+['Pay at least the required amount by the due date','Keep card balances comfortably below limits','Review credit reports for errors','Confirm which bureaus receive account payment data'].map((x,i)=>'<div class="item"><label style="margin:0"><input type="checkbox" data-habit="'+i+'" '+(data.habits?.[i]?'checked':'')+' style="width:auto"> '+x+'</label></div>').join('')+'</section>'+
+'<section class="card"><h2>Add credit account</h2><form id="credit"><label>Nickname (no account numbers)</label><input name="name" required maxlength="50" placeholder="e.g. Secured card"><label>Account type</label><select name="kind">'+['Secured card','Credit card','Credit-builder loan','Other installment loan'].map(x=>'<option>'+x+'</option>').join('')+'</select><div class="two"><div><label>Balance ($)</label><input name="balance" type="number" min="0" step=".01" value="0" required></div><div><label>Limit ($, cards only)</label><input name="limit" type="number" min="0" step=".01" value="0"></div></div><label>Next due date</label><input name="due" type="date"><div class="actions"><button>Add account</button></div></form></section>'+
+'<section class="card"><div class="row wrap"><h2>Credit accounts</h2><span class="pill">'+data.credit.length+' tracked</span></div>'+(data.credit.map(a=>'<div class="item row"><div><b>'+esc(a.name)+'</b><div class="muted">'+esc(a.kind)+' · Balance '+money(a.balance)+' · Due '+esc(a.due||'Not set')+'</div><span class="pill">'+(a.paid?'Marked paid':'Payment status not marked paid')+'</span></div><div class="row"><label style="margin:0"><input type="checkbox" data-credit-paid="'+escAttr(a.id)+'" '+(a.paid?'checked':'')+' style="width:auto"> Paid</label><button class="danger" data-delete-credit="'+escAttr(a.id)+'">×</button></div></div>').join('')||'<div class="empty">No accounts added yet.</div>')+'</section>'+
+'<section class="card"><h2>Record a payment</h2><form id="credit-payment"><label>Account nickname</label><select name="accountName" required><option value="">Choose account</option>'+data.credit.map(a=>'<option>'+esc(a.name)+'</option>').join('')+'<option>Other manually tracked account</option></select><div class="two"><div><label>Amount ($)</label><input name="amount" type="number" min=".01" step=".01" required></div><div><label>Date</label><input name="date" type="date" value="'+today()+'" required></div></div><label>Status</label><select name="status"><option>Paid</option><option>Scheduled</option><option>Missed</option></select><label>Note (optional)</label><input name="note" maxlength="120" placeholder="Personal reminder"><div class="actions"><button>Save payment record</button></div></form><small class="note">Payment records are self-reported notes. Payday Path does not verify payments or send them to a lender or credit bureau.</small></section>'+
+'<section class="card"><h2>Payment history</h2>'+(payments.slice(0,10).map(p=>'<div class="item row"><div><b>'+esc(p.accountName)+'</b><div class="muted">'+esc(p.date)+' · '+money(p.amount)+(p.note?' · '+esc(p.note):'')+'</div></div><span class="pill">'+esc(p.status)+'</span></div>').join('')||'<div class="empty">No payment records yet.</div>')+'</section>'+
+'<section class="card"><h2>Upcoming account due dates</h2>'+(due.map(a=>'<div class="item row"><div><b>'+esc(a.name)+'</b><div class="muted">'+esc(a.kind)+' · '+esc(a.due)+'</div></div><span class="pill">'+(a.due<today()&&!a.paid?'Past due':a.paid?'Marked paid':'Scheduled')+'</span></div>').join('')||'<div class="empty">Add due dates to your accounts to see them here.</div>')+'</section>'+
+'<section class="card"><h2>Credit resources</h2><p><a href="https://www.annualcreditreport.com/" target="_blank" rel="noopener">Official free credit reports</a></p><small class="note">This app does not contact lenders or credit bureaus, verify payments, calculate a credit score, or report payment history. Score snapshots and payment records are entered by you; they are not externally verified. Never enter full account numbers or credentials.</small></section>';
+}
+function bankConnections(){
+return '<section class="card hero"><div class="muted">Secure bank connections</div><h2>Connect a Sandbox bank</h2><p class="muted">Use Plaid Link to connect a test institution. Payday Path receives transactions through its secured Sandbox backend. No real bank accounts are supported here.</p><div class="row wrap"><span class="pill">Plaid Sandbox only</span><span class="pill">Account isolated</span></div><div class="actions"><button id="connect-bank">Connect a test bank</button></div><p id="bank-status" class="muted" role="status" aria-live="polite">No bank connection action started.</p></section>'+
+'<section class="card"><div class="row wrap"><h2>Import transactions</h2><button class="secondary" id="sync-bank">Sync Sandbox transactions</button></div><div id="bank-sync-summary" class="muted">After connecting a test institution, sync to import its transactions into your local Transactions ledger.</div><small class="note">Imported transactions are stored in this browser under your signed-in account. They are not uploaded to Supabase. Your Plaid access token remains encrypted in the backend.</small></section>'+
+'<section class="card"><h2>Before you connect</h2><ul><li>This is a Sandbox integration using test institution data only.</li><li>Never enter real bank credentials in a Sandbox flow.</li><li>Disconnecting or removing a connection is not yet available in this test build.</li><li>Imported entries can be reviewed and edited or deleted from Transactions.</li></ul></section>';
+}
+function securitySettings(){
+ return '<section class="card hero"><div class="muted">Account security</div><h2>Face ID and passkeys</h2><p class="muted">Use your device passkey authenticator. On supported Apple devices, it can ask for Face ID. Your face data stays with Apple; Payday Path receives only cryptographic authentication proof.</p><div class="row wrap"><span class="pill">Optional</span><span class="pill">No facial images collected</span></div><div class="actions"><button id="register-passkey">Create a passkey</button></div><p id="passkey-status" class="muted" role="status" aria-live="polite">Passkey registration requires a confirmed account and passkeys enabled in Supabase.</p></section><section class="card"><h2>Your registered passkeys</h2><div id="passkey-list" class="muted">Loading passkeys…</div><small class="note">Keep email/password or phone sign-in available as a recovery method.</small></section><section class="card"><h2>Test environment setup</h2><p class="muted">Supabase Authentication → Passkeys must be enabled, with the relying-party ID and allowed origin matching the exact HTTPS test deployment hostname. Changing the relying-party ID later invalidates existing passkeys.</p><p><a href="https://supabase.com/dashboard/project/dvqxaiatokaaxczprhim/auth/passkeys" target="_blank" rel="noopener">Open Supabase Passkey settings</a></p></section>';
+}
+async function loadPasskeys(){
+ const list=$('#passkey-list');
+ if(!list)return;
+ if(!supabaseClient.auth.passkey||typeof supabaseClient.auth.passkey.list!=='function'){list.textContent='Passkey management is unavailable in this SDK build.';return;}
+ try{
+  const result=await supabaseClient.auth.passkey.list();
+  if(result.error)throw result.error;
+  const items=result.data||[];
+  if(!items.length){list.textContent='No passkeys are registered for this account yet.';return;}
+  list.innerHTML=items.map(item=>'<div class="item row wrap"><div><b>'+esc(item.friendly_name||'Passkey')+'</b><div class="muted">Created '+esc(item.created_at||'Date unavailable')+'</div></div><button type="button" class="danger" data-delete-passkey="'+escAttr(item.id)+'">Remove</button></div>').join('');
+  list.querySelectorAll('[data-delete-passkey]').forEach(button=>button.onclick=async()=>{
+   if(!confirm('Remove this passkey from your account?'))return;
+   button.disabled=true;
+   try{const removed=await supabaseClient.auth.passkey.delete({passkeyId:button.dataset.deletePasskey});if(removed.error)throw removed.error;await loadPasskeys();}
+   catch(error){list.insertAdjacentText('beforeend',' Could not remove passkey: '+(error.message||'Unknown error'));button.disabled=false;}
+  });
+ }catch(error){list.textContent='Could not load passkeys: '+(error.message||'Passkey service unavailable.');}
+}
+function reports(){let inc=sum(data.transactions.filter(t=>t.type==='Income'),t=>+t.amount),exp=sum(data.transactions.filter(t=>t.type==='Expense'),t=>+t.amount);let cats=['Food','Housing','Transportation','Utilities','Entertainment','Health','Other'];return `<section class="card"><h2>Cash-flow summary</h2><div class="grid"><div><div class="muted">Income recorded</div><div class="metric good">${money(inc)}</div></div><div><div class="muted">Expenses recorded</div><div class="metric bad">${money(exp)}</div></div><div><div class="muted">Net tracked cash flow</div><div class="metric">${money(inc-exp)}</div></div></div></section><section class="card"><h2>Spending by category</h2>${cats.map(c=>{let v=sum(data.transactions.filter(t=>t.type==='Expense'&&t.category===c),t=>+t.amount);return v?`<div class="item"><div class="row"><b>${c}</b><b>${money(v)}</b></div><div class="progress"><span style="width:${exp?v/exp*100:0}%"></span></div></div>`:''}).join('')||'<div class="empty">Add expenses to see category reports.</div>'}<small class="note">Reports use all recorded transactions. Date filtering and export are planned improvements.</small></section><section class="card"><h2>Your data</h2><div class="row wrap"><button id="export" class="secondary">Download backup</button><button id="restore" class="secondary">Restore backup</button><button id="reset" class="danger">Erase local data</button><input id="restore-file" type="file" accept="application/json,.json" hidden></div><small class="note">Restore replaces the data currently stored in this browser after validation and confirmation. Keep backup files somewhere private. Erasing local data cannot be undone.</small></section>`}
+function render(){nav();let views={'Home':dashboard,'Transactions':transactions,'Bills':bills,'Paycheck':paycheck,'Savings':savings,'Credit Builder':credit,'Bank Connections':bankConnections,'Reports':reports,'Security':securitySettings};$('#app').innerHTML=views[page]();
+ if(page==='Security'){
+  const status=$('#passkey-status'),register=$('#register-passkey');
+  register.disabled=!passkeyAvailable();
+  if(!passkeyAvailable())status.textContent='This browser does not currently support WebAuthn passkeys. Try Safari on a supported iPhone or another supported device.';
+  register.onclick=async()=>{
+   register.disabled=true;status.textContent='Waiting for your device to create a passkey…';
+   try{
+    const current=await supabaseClient.auth.getSession();
+    if(current.error)throw current.error;
+    if(!current.data.session||!current.data.session.user){
+     status.textContent='Your session is missing or expired. Sign in with email or phone first; then return to Security to create a passkey.';
+     renderAuth('signin',status.textContent);
+     return;
+    }
+    if(current.data.session.user.is_anonymous){
+     throw new Error('Passkey registration requires a confirmed, non-anonymous account. Link and confirm an email or phone first.');
+    }
+    if(!supabaseClient.auth.registerPasskey)throw new Error('Passkey registration API is unavailable in this SDK build. Update the app and try again.');
+    const created=await supabaseClient.auth.registerPasskey();
+    if(created.error)throw created.error;
+    status.textContent='Passkey registered successfully with Supabase. Refreshing your registered passkeys…';
+    await loadPasskeys();
+   }catch(error){
+    const code=error&&(error.code||error.error_code);
+    if(code==='passkey_disabled')status.textContent='Supabase has passkey authentication disabled. Enable it in Authentication → Passkeys.';
+    else if(code==='webauthn_credential_exists')status.textContent='This passkey is already registered to this account. Check the registered passkey list below.';
+    else if(error&&error.name==='NotAllowedError')status.textContent='Passkey creation was cancelled or blocked by the browser. Open this preview in Safari and try again.';
+    else status.textContent=error&&error.message?error.message:'Passkey registration failed. Check the Supabase relying-party settings and try again.';
+   }finally{register.disabled=!passkeyAvailable();}
+  };
+  loadPasskeys();
+ }
 $('#app').querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{page=b.dataset.jump;render()});
 const form=(id,fn)=>{let f=$('#'+id);if(f)f.onsubmit=e=>{e.preventDefault();fn(Object.fromEntries(new FormData(f)));}};
-form('tx',v=>{data.transactions.push({...v,id:Date.now(),amount:+v.amount});save()});
-form('bill',v=>{data.bills.push({...v,id:Date.now(),amount:+v.amount,paid:false});save()});
+form('tx',v=>{data.transactions.push({...v,id:Security.createRecordId(data.transactions),amount:+v.amount});save()});
+form('bill',v=>{data.bills.push({...v,id:Security.createRecordId(data.bills),amount:+v.amount,paid:false});save()});
 form('plan',v=>{data.income=+v.income;data.frequency=v.frequency;data.alloc={bills:+v.bills,essentials:+v.essentials,savings:+v.savings};save()});
-form('goal',v=>{data.goals.push({...v,id:Date.now(),target:+v.target,saved:+v.saved});save()});
-form('credit',v=>{if(['Credit card','Secured card'].includes(v.kind)&&+v.limit<=0){alert('Please enter a credit limit for card accounts.');return}data.credit.push({...v,id:Date.now(),balance:+v.balance,limit:+v.limit,paid:false});save()});
-$('#app').querySelectorAll('[data-delete-tx]').forEach(b=>b.onclick=()=>{data.transactions=data.transactions.filter(x=>x.id!=b.dataset.deleteTx);save()});
-$('#app').querySelectorAll('[data-delete-bill]').forEach(b=>b.onclick=()=>{data.bills=data.bills.filter(x=>x.id!=b.dataset.deleteBill);save()});
+form('goal',v=>{data.goals.push({...v,id:Security.createRecordId(data.goals),target:+v.target,saved:+v.saved});save()});
+form('tx-filter',v=>{if(v.from&&v.to&&v.from>v.to){alert('The start date must be on or before the end date.');return}txFilters={search:v.search||'',type:v.type||'All',category:v.category||'All',from:v.from||'',to:v.to||''};render()});
+let clearTx=$('#clear-tx-filters');if(clearTx)clearTx.onclick=()=>{txFilters={search:'',type:'All',category:'All',from:'',to:''};render()};
+$('#app').querySelectorAll('[data-bill-filter]').forEach(b=>b.onclick=()=>{billFilter=b.dataset.billFilter;render()});
+$('#app').querySelectorAll('[data-goal-move]').forEach(f=>f.onsubmit=e=>{e.preventDefault();let v=Object.fromEntries(new FormData(f)),g=data.goals.find(x=>x.id===f.dataset.goalMove),amount=Number(v.amount);if(!g||!Number.isFinite(amount)||amount<=0){alert('Enter a valid amount greater than zero.');return}if(v.direction==='withdraw'&&amount>Number(g.saved)){alert('You cannot withdraw more than the amount currently saved for this goal.');return}g.saved=Number((Number(g.saved)+(v.direction==='deposit'?amount:-amount)).toFixed(2));save()});
+form('credit',v=>{if(['Credit card','Secured card'].includes(v.kind)&&+v.limit<=0){alert('Please enter a credit limit for card accounts.');return}data.credit.push({...v,id:Security.createRecordId(data.credit),balance:+v.balance,limit:+v.limit,paid:false});save()});
+form('score-note',v=>{const score=Number(v.score),target=Number(v.target);if(!Number.isInteger(score)||score<300||score>850||!Number.isInteger(target)||target<300||target>850){alert('Enter whole-number scores between 300 and 850.');return}data.scoreNotes.push({id:Security.createRecordId(data.scoreNotes),score:score,target:target,date:v.date});save()});
+form('credit-payment',v=>{if(!v.accountName||Number(v.amount)<=0){alert('Choose an account and enter a valid payment amount.');return}data.creditPayments.push({id:Security.createRecordId(data.creditPayments),accountName:v.accountName,amount:Number(v.amount),date:v.date,status:v.status,note:v.note||''});save()});
+$('#app').querySelectorAll('[data-delete-tx]').forEach(b=>b.onclick=()=>{data.transactions=Security.removeRecordById(data.transactions,b.dataset.deleteTx);save()});
+$('#app').querySelectorAll('[data-delete-bill]').forEach(b=>b.onclick=()=>{data.bills=Security.removeRecordById(data.bills,b.dataset.deleteBill);save()});
 $('#app').querySelectorAll('[data-paid]').forEach(b=>b.onchange=()=>{let x=data.bills.find(x=>x.id==b.dataset.paid);x.paid=b.checked;save()});
-$('#app').querySelectorAll('[data-delete-goal]').forEach(b=>b.onclick=()=>{data.goals=data.goals.filter(x=>x.id!=b.dataset.deleteGoal);save()});
-$('#app').querySelectorAll('[data-add-goal]').forEach(b=>b.onclick=()=>{let x=data.goals.find(x=>x.id==b.dataset.addGoal);x.saved+=25;save()});
+$('#app').querySelectorAll('[data-delete-goal]').forEach(b=>b.onclick=()=>{data.goals=Security.removeRecordById(data.goals,b.dataset.deleteGoal);save()});
+
 $('#app').querySelectorAll('[data-credit-paid]').forEach(b=>b.onchange=()=>{let x=data.credit.find(x=>x.id==b.dataset.creditPaid);x.paid=b.checked;save()});
-$('#app').querySelectorAll('[data-delete-credit]').forEach(b=>b.onclick=()=>{data.credit=data.credit.filter(x=>x.id!=b.dataset.deleteCredit);save()});
-$('#app').querySelectorAll('[data-habit]').forEach(b=>b.onchange=()=>{data.habits=data.habits||[false,false,false,false];data.habits[+b.dataset.habit]=b.checked;localStorage.setItem('paydayPathData',JSON.stringify(data))});
-let ex=$('#export');if(ex)ex.onclick=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='payday-path-backup.json';a.click();URL.revokeObjectURL(a.href)};
-let reset=$('#reset');if(reset)reset.onclick=()=>{if(confirm('Erase all Payday Path data stored in this browser?')){localStorage.removeItem('paydayPathData');data=freshData();save()}};
+$('#app').querySelectorAll('[data-delete-credit]').forEach(b=>b.onclick=()=>{data.credit=Security.removeRecordById(data.credit,b.dataset.deleteCredit);save()});
+$('#app').querySelectorAll('[data-habit]').forEach(b=>b.onchange=()=>{data.habits=data.habits||[false,false,false,false];const index=+b.dataset.habit;data.habits[index]=b.checked;save();});
+async function exchangePlaidPublicToken(publicToken, metadata, status) {
+  try {
+    const latest = await supabaseClient.auth.getSession();
+    const bearer = latest.data.session?.access_token;
+    if (!bearer) throw new Error('Your session expired. Sign in again.');
+    const exchange = await fetch('/api/exchange_public_token', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + bearer, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ public_token: publicToken, institution_name: metadata?.institution?.name || null })
+    });
+    const result = await exchange.json();
+    if (!exchange.ok) throw new Error(result.error || 'Could not save this connection.');
+    status.textContent = 'Sandbox bank connected. Select Sync Sandbox transactions to import test activity.';
+  } catch (error) {
+    status.textContent = error.message || 'Connection could not be saved.';
+  } finally {
+    try { localStorage.removeItem(PLAID_PENDING_LINK_TOKEN_KEY); } catch {}
+    if (new URLSearchParams(location.search).has('oauth_state_id')) {
+      history.replaceState(null, '', location.pathname);
+    }
+  }
 }
+function createPlaidHandler(linkToken, receivedRedirectUri, status) {
+  const config = {
+    token: linkToken,
+    onSuccess: (publicToken, metadata) => exchangePlaidPublicToken(publicToken, metadata, status),
+    onExit: (error, metadata) => {
+      if (error) status.textContent = 'Plaid Link closed: ' + (error.display_message || error.error_message || 'Please try again.');
+      else if (metadata?.status === 'user_cancelled') status.textContent = 'Connection cancelled.';
+      else status.textContent = 'Plaid Link closed. You can try again when ready.';
+      try { localStorage.removeItem(PLAID_PENDING_LINK_TOKEN_KEY); } catch {}
+      if (new URLSearchParams(location.search).has('oauth_state_id')) {
+        history.replaceState(null, '', location.pathname);
+      }
+    }
+  };
+  if (receivedRedirectUri) config.receivedRedirectUri = receivedRedirectUri;
+  return window.Plaid.create(config);
+}
+async function resumePlaidOAuth() {
+  if (!hasPlaidOAuthReturn) return;
+  const status = $('#bank-status');
+  const pendingLinkToken = localStorage.getItem(PLAID_PENDING_LINK_TOKEN_KEY);
+  if (!pendingLinkToken) {
+    status.textContent = 'Plaid returned to Payday Path, but this Link session could not be recovered. Start a new bank connection.';
+    history.replaceState(null, '', location.pathname);
+    return;
+  }
+  if (!window.Plaid || typeof window.Plaid.create !== 'function') {
+    status.textContent = 'Plaid Link did not load. Reload Payday Path to resume your bank connection.';
+    return;
+  }
+  try {
+    status.textContent = 'Resuming your secure bank authorization…';
+    createPlaidHandler(pendingLinkToken, window.location.href, status).open();
+  } catch (error) {
+    status.textContent = error.message || 'Could not resume the Plaid OAuth session. Start a new connection.';
+  }
+}
+const connectBank=$('#connect-bank');
+if(connectBank)connectBank.onclick=async()=>{
+  const status=$('#bank-status');connectBank.disabled=true;status.textContent='Preparing secure Plaid Sandbox connection…';
+  try{
+    const current=await supabaseClient.auth.getSession();
+    const accessToken=current.data.session?.access_token;
+    if(!accessToken)throw new Error('Your session expired. Sign in again.');
+    const response=await fetch('/api/create_link_token',{method:'POST',headers:{'Authorization':'Bearer '+accessToken,'Content-Type':'application/json'}});
+    const payload=await response.json();
+    if(!response.ok)throw new Error(payload.error||'Could not start Plaid Link.');
+    if(!window.Plaid||typeof window.Plaid.create!=='function')throw new Error('Plaid Link did not load. Check your connection and reload.');
+    localStorage.setItem(PLAID_PENDING_LINK_TOKEN_KEY, payload.link_token);
+    createPlaidHandler(payload.link_token, null, status).open();
+    status.textContent='Plaid Link is ready. Complete the Sandbox connection in the secure Plaid window.';
+  }catch(error){
+    try { localStorage.removeItem(PLAID_PENDING_LINK_TOKEN_KEY); } catch {}
+    status.textContent=error.message||'Could not start the Sandbox connection.';
+  }finally{connectBank.disabled=false;}
+};
+const syncBank=$('#sync-bank');
+if(syncBank)syncBank.onclick=async()=>{
+  const summary=$('#bank-sync-summary');syncBank.disabled=true;summary.textContent='Syncing your Sandbox transactions…';
+  let localSaveCompleted=false;
+  try{
+    const current=await supabaseClient.auth.getSession();
+    const accessToken=current.data.session?.access_token;
+    if(!accessToken)throw new Error('Your session expired. Sign in again.');
+    const response=await fetch('/api/transactions/sync',{method:'POST',headers:{'Authorization':'Bearer '+accessToken,'Content-Type':'application/json'}});
+    const payload=await response.json();
+    if(!response.ok)throw new Error(payload.error||'Could not sync Sandbox transactions.');
+    const mapKey='paydayPathPlaidIds:'+session.user.id;
+    let idMap={};
+    try{idMap=JSON.parse(localStorage.getItem(mapKey)||'{}');if(!idMap||typeof idMap!=='object'||Array.isArray(idMap))idMap={};}catch{idMap={};}
+    const removed=new Set((payload.removed||[]).map(t=>t.transaction_id));
+    let changed=false;
+    for(const transactionId of removed){
+      const localId=idMap[transactionId];
+      if(localId){data.transactions=Security.removeRecordById(data.transactions,localId);delete idMap[transactionId];changed=true;}
+    }
+    const incoming=[...(payload.added||[]),...(payload.modified||[])];
+    let imported=0,updated=0;
+    const categoryFor=(t)=>{
+      const p=t.personal_finance_category?.primary||'';
+      const map={FOOD_AND_DRINK:'Food',GENERAL_MERCHANDISE:'Other',TRANSPORTATION:'Transportation',RENT_AND_UTILITIES:'Utilities',MEDICAL:'Health',ENTERTAINMENT:'Entertainment',INCOME:'Paycheck',LOAN_PAYMENTS:'Other',BANK_FEES:'Other',TRANSFER_OUT:'Other',TRANSFER_IN:'Other'};
+      return map[p]||'Other';
+    };
+    for(const t of incoming){
+      if(!t.transaction_id||!t.date||!Number.isFinite(Number(t.amount))||Number(t.amount)===0)continue;
+      const type=Number(t.amount)>0?'Expense':'Income';
+      const amount=Math.abs(Number(t.amount));
+      const name=String(t.merchant_name||t.name||'Plaid transaction').slice(0,60);
+      const category=categoryFor(t);
+      const localId=idMap[t.transaction_id];
+      if(localId){
+        const existing=data.transactions.find(x=>x.id===localId);
+        if(existing){existing.name=name;existing.type=type;existing.amount=amount;existing.category=category;existing.date=t.date;updated++;changed=true;}
+        continue;
+      }
+      const record={id:Security.createRecordId(data.transactions),name,type,amount,category,date:t.date};
+      data.transactions.push(record);idMap[t.transaction_id]=record.id;imported++;changed=true;
+    }
+    if(changed){
+      const previousData=localStorage.getItem(DATA_KEY);
+      const previousMap=localStorage.getItem(mapKey);
+      try{
+        localStorage.setItem(DATA_KEY,JSON.stringify(data));
+        localStorage.setItem(mapKey,JSON.stringify(idMap));
+        lastPersistedData=Security.cloneData(data);
+      }catch(storageError){
+        try{if(previousData===null)localStorage.removeItem(DATA_KEY);else localStorage.setItem(DATA_KEY,previousData);}catch{}
+        try{if(previousMap===null)localStorage.removeItem(mapKey);else localStorage.setItem(mapKey,previousMap);}catch{}
+        data=Security.cloneData(lastPersistedData);
+        throw new Error('Could not safely save imported transactions and their Plaid references. Your previous ledger was preserved.');
+      }
+    }
+    localSaveCompleted=true;
+    const updates=payload.cursor_updates||[];
+    if(updates.length){
+      const latest=await supabaseClient.auth.getSession();
+      const bearer=latest.data.session?.access_token;
+      if(!bearer)throw new Error('Your transactions were saved locally, but your session expired before the sync checkpoint could be acknowledged. Sync again safely.');
+      const ack=await fetch('/api/transactions/ack',{method:'POST',headers:{'Authorization':'Bearer '+bearer,'Content-Type':'application/json'},body:JSON.stringify({cursor_updates:updates})});
+      const ackResult=await ack.json();
+      if(!ack.ok)throw new Error('Your transactions were saved locally, but the sync checkpoint was not confirmed. Sync again safely. '+(ackResult.error||''));
+    }
+    const refreshedSummary=$('#bank-sync-summary');
+    if(refreshedSummary)refreshedSummary.textContent='Sync complete: '+imported+' new transactions imported, '+updated+' updated, '+removed.size+' removed.'+(payload.has_more?' More transactions are available; sync again to continue.':'');
+  }catch(error){
+    const refreshedSummary=$('#bank-sync-summary');
+    if(refreshedSummary)refreshedSummary.textContent=(localSaveCompleted?'Transactions were saved locally. ':'')+(error.message||'Transaction sync failed.');
+  }finally{
+    const refreshedButton=$('#sync-bank');if(refreshedButton)refreshedButton.disabled=false;
+  }
+};
+let ex=$('#export');if(ex)ex.onclick=()=>{const backup={format:'payday-path-backup',version:1,exportedAt:new Date().toISOString(),data};let blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='payday-path-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+let restore=$('#restore'), restoreFile=$('#restore-file');if(restore&&restoreFile){restore.onclick=()=>restoreFile.click();restoreFile.onchange=async()=>{const file=restoreFile.files?.[0];if(!file)return;if(file.size>2*1024*1024){alert('Backup file is too large (maximum 2 MB).');restoreFile.value='';return;}try{const restored=Security.parseBackupText(await file.text());if(!confirm('This will replace the data currently stored in this browser with the contents of this backup. Continue?'))return;data=restored;if(!save())return;alert('Backup restored. Review your information to confirm it looks correct.');}catch(e){alert('Could not restore this file. Choose a valid Payday Path JSON backup. Your existing data has not been replaced.');}finally{restoreFile.value='';}}}
+let reset=$('#reset');if(reset)reset.onclick=()=>{if(confirm('Erase all Payday Path data stored in this browser?')){localStorage.removeItem(DATA_KEY);data=freshData();save()}};
+}
+await initializeCloudData();
 render();
+if (hasPlaidOAuthReturn) resumePlaidOAuth();
 if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+})();
 </script></body></html>
