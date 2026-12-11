@@ -94,7 +94,7 @@ async function setup({ items, plaidHandler }) {
   };
   vm.runInNewContext(transformed, context);
   const env = { PLAID_CLIENT_ID: 'test-client', PLAID_SECRET: secret, PLAID_DB: db };
-  const call = async (route, body, origin = 'https://payday-path-iphone-test.payday-path-sandbox-preview.pages.dev') => {
+  const call = async (route, body, origin = 'https://payday-path-iphone-test.payday-path-preview-gha.pages.dev') => {
     const request = new Request('https://worker.test' + route, {
       method: 'POST',
       headers: {
@@ -127,7 +127,7 @@ test('Link token creation includes the registered Sandbox OAuth redirect URI', a
   const result = await state.call('/api/create_link_token');
   assert.equal(result.status, 200);
   assert.equal(capturedPath, '/link/token/create');
-  assert.equal(capturedPayload.redirect_uri, 'https://payday-path-iphone-test.payday-path-sandbox-preview.pages.dev/');
+  assert.equal(capturedPayload.redirect_uri, 'https://payday-path-iphone-test.payday-path-preview-gha.pages.dev/');
   assert.equal(capturedPayload.user.client_user_id, '123e4567-e89b-42d3-a456-426614174000');
   assert.equal(result.body.link_token, 'link-sandbox-test');
 });
@@ -228,10 +228,10 @@ test('CORS permits only the live origin and the configured Pages project preview
     plaidHandler: async () => new Response('{}', { status: 200 })
   });
   const allowed = await state.call('/api/transactions/sync');
-  assert.equal(allowed.headers.get('Access-Control-Allow-Origin'), 'https://payday-path-iphone-test.payday-path-sandbox-preview.pages.dev');
+  assert.equal(allowed.headers.get('Access-Control-Allow-Origin'), 'https://payday-path-iphone-test.payday-path-preview-gha.pages.dev');
   const live = await state.call('/api/transactions/sync', {}, 'https://ahill026.github.io');
   assert.equal(live.headers.get('Access-Control-Allow-Origin'), 'https://ahill026.github.io');
-  const attacker = await state.call('/api/transactions/sync', {}, 'https://payday-path-sandbox-preview.pages.dev.attacker.example');
+  const attacker = await state.call('/api/transactions/sync', {}, 'https://payday-path-preview-gha.pages.dev.attacker.example');
   assert.equal(attacker.status, 403);
   assert.equal(attacker.headers.get('Access-Control-Allow-Origin'), null);
 });
