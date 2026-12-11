@@ -65,7 +65,7 @@ function renderAuth(mode = "signin", message = "", method = "email") {
     const status = $("#auth-message");
     let pendingPhone = "";
     function showPhoneRequest() {
-      $("#phone-auth-step").innerHTML = '<form id="phone-request-form"><label>Phone number (international format)</label><input name="phone" type="tel" autocomplete="tel" inputmode="tel" required maxlength="16" placeholder="+14155552671" pattern="\\+[1-9][0-9]{7,14}"><div class="actions"><button id="phone-request-submit">Send sign-in code</button></div></form>';
+      $("#phone-auth-step").innerHTML = '<form id="phone-request-form"><label>Phone number (international format)</label><input name="phone" type="tel" autocomplete="tel" inputmode="tel" required maxlength="16" placeholder="+14155552671" pattern="[+][1-9][0-9]{7,14}"><div class="actions"><button id="phone-request-submit">Send sign-in code</button></div></form>';
       $("#phone-request-form").onsubmit = async (event) => {
         event.preventDefault();
         const submit = $("#phone-request-submit");
