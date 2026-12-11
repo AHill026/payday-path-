@@ -59,7 +59,7 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLI
 });
 function renderAuth(mode = "signin", message = "", method = "email") {
   $("#nav").innerHTML = "";
-  $("#auth-status").innerHTML = '<div class="row wrap"><span class="muted">Signed in as ' + String(session.user.email || "your account").replace(/[&<>"]/g, "") + '</span><button type="button" class="secondary" id="sign-out">Sign out</button></div>' + (session.user.phone ? '<p class="muted">Verified phone: ' + String(session.user.phone).replace(/[&<>"]/g, "") + '</p>' : '<details class="phone-link"><summary>Link a phone for faster sign-in</summary><p>Link a test phone to this existing account. This preserves your current account and its local data identity.</p><form id="phone-link-form"><label>Phone number (international format)</label><input name="phone" type="tel" autocomplete="tel" inputmode="tel" required maxlength="16" placeholder="+14155552671" pattern="\\+[1-9][0-9]{7,14}"><div class="actions"><button id="phone-link-submit">Send verification code</button></div></form><p id="phone-link-message" class="muted" role="status"></p></details>');
+  $("#auth-status").innerHTML = "";
   if (method === "phone") {
     $("#app").innerHTML = '<section class="card hero"><h2>Sign in with your phone</h2><p class="muted">Use a verified phone number already linked to your Payday Path account. New accounts are not created from this screen.</p><div id="phone-auth-step"></div><p id="auth-message" class="muted" role="status"></p><button type="button" class="secondary" id="auth-email-toggle">Use email and password instead</button><small class="note">Phone sign-in uses a one-time code. Test numbers use a fixed code configured in Supabase and do not send SMS.</small></section>';
     const status = $("#auth-message");
@@ -145,7 +145,7 @@ if (sessionResult.error) { renderAuth("signin", sessionResult.error.message); re
 const session = sessionResult.data.session;
 if (!session || !session.user || !session.user.id) { renderAuth(); return; }
 const DATA_KEY = "paydayPathData:" + session.user.id;
-$("#auth-status").innerHTML = `<div class="row wrap"><span class="muted">Signed in as ${String(session.user.email || "your account").replace(/[&<>\"]/g, "")}</span><button type="button" class="secondary" id="sign-out">Sign out</button></div>`;
+$("#auth-status").innerHTML = '<div class="row wrap"><span class="muted">Signed in as ' + String(session.user.email || "your account").replace(/[&<>"]/g, "") + '</span><button type="button" class="secondary" id="sign-out">Sign out</button></div>' + (session.user.phone ? '<p class="muted">Verified phone: ' + String(session.user.phone).replace(/[&<>"]/g, "") + '</p>' : '<details class="phone-link"><summary>Link a phone for faster sign-in</summary><p>Link a test phone to this existing account. This preserves your current account and its local data identity.</p><form id="phone-link-form"><label>Phone number (international format)</label><input name="phone" type="tel" autocomplete="tel" inputmode="tel" required maxlength="16" placeholder="+14155552671" pattern="[+][1-9][0-9]{7,14}"><div class="actions"><button id="phone-link-submit">Send verification code</button></div></form><p id="phone-link-message" class="muted" role="status"></p></details>');
 $("#sign-out").onclick = async () => { await supabaseClient.auth.signOut(); location.reload(); };
 if (!session.user.phone) {
   $("#phone-link-form").onsubmit = async (event) => {
