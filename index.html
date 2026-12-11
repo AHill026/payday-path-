@@ -79,7 +79,7 @@ function renderAuth(mode = "signin", message = "", method = "email") {
         submit.disabled = true;
         status.textContent = "Requesting your test code…";
         try {
-          const result = await supabaseClient.auth.signInWithOtp({ phone: pendingPhone, options: { shouldCreateUser: false } });
+          const result = await supabaseClient.auth.signInWithOtp({ phone: pendingPhone, options: { shouldCreateUser: true } });
           if (result.error) throw result.error;
           showPhoneVerify();
           status.textContent = "Code requested. Enter the code configured for this test number in Supabase.";
