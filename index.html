@@ -30,6 +30,7 @@ form .actions{margin-top:15px}.two{display:grid;grid-template-columns:1fr 1fr;ga
 small.note{color:var(--muted);line-height:1.55;display:block;margin-top:12px}
 footer{max-width:1040px;margin:auto;padding:16px 20px 24px;color:var(--muted);font-size:12px}
 .hidden{display:none!important}.empty{color:var(--muted);padding:16px 0}
+.phone-link{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(9,24,43,.45)}.phone-link summary{cursor:pointer;color:var(--gold-soft);font-weight:700}.phone-link p{margin:8px 0;color:var(--muted);font-size:13px}
 hr{border:0;border-top:1px solid var(--line)}
 a{color:var(--gold-soft)}button.secondary:hover{background:#244568}button:not(.secondary):not(.danger):hover{background:var(--gold-soft)}
 @media(min-width:700px){body{padding-bottom:30px}header{padding-top:34px}main{padding-top:8px}.hero .big{font-size:42px}nav{position:sticky;top:0;bottom:auto;max-width:1040px;margin:0 auto 12px;padding:10px 16px;background:rgba(8,20,38,.92);border:1px solid var(--line);border-radius:16px;justify-content:center}}
@@ -56,15 +57,65 @@ if (!window.supabase || !window.supabase.createClient) {
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
-function renderAuth(mode = "signin", message = "") {
+function renderAuth(mode = "signin", message = "", method = "email") {
   $("#nav").innerHTML = "";
-  $("#auth-status").innerHTML = "";
-  $("#app").innerHTML = `<section class="card hero"><h2>Secure sign in</h2><p class="muted">Sign in to keep your Payday Path data separated by account and authorize your own Sandbox bank connections.</p><form id="auth-form"><label>Email address</label><input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"><label>Password</label><input name="password" type="password" autocomplete="${mode === "signup" ? "new-password" : "current-password"}" minlength="8" required><div class="actions"><button id="auth-submit">${mode === "signup" ? "Create free account" : "Sign in"}</button></div></form><p id="auth-message" class="muted" role="status">${message}</p><button type="button" class="secondary" id="auth-toggle">${mode === "signup" ? "Already have an account? Sign in" : "New to Payday Path? Create an account"}</button><small class="note">Authentication is provided by Supabase. Payday Path does not receive or store your Supabase password.</small></section>`;
+  $("#auth-status").innerHTML = '<div class="row wrap"><span class="muted">Signed in as ' + String(session.user.email || "your account").replace(/[&<>"]/g, "") + '</span><button type="button" class="secondary" id="sign-out">Sign out</button></div>' + (session.user.phone ? '<p class="muted">Verified phone: ' + String(session.user.phone).replace(/[&<>"]/g, "") + '</p>' : '<details class="phone-link"><summary>Link a phone for faster sign-in</summary><p>Link a test phone to this existing account. This preserves your current account and its local data identity.</p><form id="phone-link-form"><label>Phone number (international format)</label><input name="phone" type="tel" autocomplete="tel" inputmode="tel" required maxlength="16" placeholder="+14155552671" pattern="\\+[1-9][0-9]{7,14}"><div class="actions"><button id="phone-link-submit">Send verification code</button></div></form><p id="phone-link-message" class="muted" role="status"></p></details>');
+  if (method === "phone") {
+    $("#app").innerHTML = '<section class="card hero"><h2>Sign in with your phone</h2><p class="muted">Use a verified phone number already linked to your Payday Path account. New accounts are not created from this screen.</p><div id="phone-auth-step"></div><p id="auth-message" class="muted" role="status"></p><button type="button" class="secondary" id="auth-email-toggle">Use email and password instead</button><small class="note">Phone sign-in uses a one-time code. Test numbers use a fixed code configured in Supabase and do not send SMS.</small></section>';
+    const status = $("#auth-message");
+    let pendingPhone = "";
+    function showPhoneRequest() {
+      $("#phone-auth-step").innerHTML = '<form id="phone-request-form"><label>Phone number (international format)</label><input name="phone" type="tel" autocomplete="tel" inputmode="tel" required maxlength="16" placeholder="+14155552671" pattern="\\+[1-9][0-9]{7,14}"><div class="actions"><button id="phone-request-submit">Send sign-in code</button></div></form>';
+      $("#phone-request-form").onsubmit = async (event) => {
+        event.preventDefault();
+        const submit = $("#phone-request-submit");
+        pendingPhone = new FormData(event.currentTarget).get("phone").trim();
+        if (!/^\+[1-9]\d{7,14}$/.test(pendingPhone)) { status.textContent = "Enter a valid phone number with country code, such as +1 followed by the number."; return; }
+        submit.disabled = true;
+        status.textContent = "Requesting your test code…";
+        try {
+          const result = await supabaseClient.auth.signInWithOtp({ phone: pendingPhone, options: { shouldCreateUser: false } });
+          if (result.error) throw result.error;
+          showPhoneVerify();
+          status.textContent = "Code requested. Enter the code configured for this test number in Supabase.";
+        } catch (error) {
+          status.textContent = error && error.message ? error.message : "Could not request a sign-in code.";
+          submit.disabled = false;
+        }
+      };
+    }
+    function showPhoneVerify() {
+      $("#phone-auth-step").innerHTML = '<form id="phone-verify-form"><label>One-time code</label><input name="token" type="text" inputmode="numeric" autocomplete="one-time-code" required minlength="6" maxlength="10" pattern="[0-9]{6,10}" placeholder="Enter test code"><div class="actions row wrap"><button id="phone-verify-submit">Verify and sign in</button><button type="button" class="secondary" id="phone-change-number">Change number</button></div></form>';
+      $("#phone-verify-form").onsubmit = async (event) => {
+        event.preventDefault();
+        const submit = $("#phone-verify-submit");
+        const token = new FormData(event.currentTarget).get("token").trim();
+        if (!/^\d{6,10}$/.test(token)) { status.textContent = "Enter the numeric code configured for this test number."; return; }
+        submit.disabled = true;
+        status.textContent = "Verifying code…";
+        try {
+          const result = await supabaseClient.auth.verifyOtp({ phone: pendingPhone, token: token, type: "sms" });
+          if (result.error) throw result.error;
+          location.reload();
+        } catch (error) {
+          status.textContent = error && error.message ? error.message : "The code could not be verified.";
+          submit.disabled = false;
+        }
+      };
+      $("#phone-change-number").onclick = () => { status.textContent = ""; showPhoneRequest(); };
+    }
+    $("#auth-email-toggle").onclick = () => renderAuth("signin", "", "email");
+    showPhoneRequest();
+    if (message) status.textContent = message;
+    return;
+  }
+  $("#app").innerHTML = '<section class="card hero"><h2>Secure sign in</h2><p class="muted">Sign in to keep your Payday Path data separated by account and authorize your own Sandbox bank connections.</p><form id="auth-form"><label>Email address</label><input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"><label>Password</label><input name="password" type="password" autocomplete="' + (mode === "signup" ? "new-password" : "current-password") + '" minlength="8" required><div class="actions"><button id="auth-submit">' + (mode === "signup" ? "Create free account" : "Sign in") + '</button></div></form><p id="auth-message" class="muted" role="status"></p><button type="button" class="secondary" id="auth-toggle">' + (mode === "signup" ? "Already have an account? Sign in" : "New to Payday Path? Create an account") + '</button><button type="button" class="secondary" id="auth-phone-toggle">Sign in with phone</button><small class="note">Authentication is provided by Supabase. Payday Path does not receive or store your Supabase password.</small></section>';
+  const status = $("#auth-message");
+  if (message) status.textContent = message;
   $("#auth-form").onsubmit = async (event) => {
     event.preventDefault();
     const values = Object.fromEntries(new FormData(event.currentTarget));
     const submit = $("#auth-submit");
-    const status = $("#auth-message");
     submit.disabled = true;
     status.textContent = "Please wait…";
     try {
@@ -85,6 +136,7 @@ function renderAuth(mode = "signin", message = "") {
     }
   };
   $("#auth-toggle").onclick = () => renderAuth(mode === "signup" ? "signin" : "signup");
+  $("#auth-phone-toggle").onclick = () => renderAuth("signin", "", "phone");
 }
 let sessionResult;
 try { sessionResult = await supabaseClient.auth.getSession(); }
@@ -95,6 +147,44 @@ if (!session || !session.user || !session.user.id) { renderAuth(); return; }
 const DATA_KEY = "paydayPathData:" + session.user.id;
 $("#auth-status").innerHTML = `<div class="row wrap"><span class="muted">Signed in as ${String(session.user.email || "your account").replace(/[&<>\"]/g, "")}</span><button type="button" class="secondary" id="sign-out">Sign out</button></div>`;
 $("#sign-out").onclick = async () => { await supabaseClient.auth.signOut(); location.reload(); };
+if (!session.user.phone) {
+  $("#phone-link-form").onsubmit = async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const submit = $("#phone-link-submit");
+    const status = $("#phone-link-message");
+    const phone = new FormData(form).get("phone").trim();
+    if (!/^\+[1-9]\d{7,14}$/.test(phone)) { status.textContent = "Enter a valid phone number with country code."; return; }
+    submit.disabled = true;
+    status.textContent = "Requesting phone verification…";
+    try {
+      const result = await supabaseClient.auth.updateUser({ phone: phone });
+      if (result.error) throw result.error;
+      const panel = form.parentElement;
+      panel.innerHTML = '<p>Enter the verification code configured for this test number.</p><form id="phone-link-verify-form"><label>One-time code</label><input name="token" inputmode="numeric" autocomplete="one-time-code" required minlength="6" maxlength="10" pattern="[0-9]{6,10}" placeholder="Enter test code"><div class="actions"><button id="phone-link-verify-submit">Verify and link phone</button></div></form><p id="phone-link-verify-message" class="muted" role="status"></p>';
+      $("#phone-link-verify-form").onsubmit = async (verifyEvent) => {
+        verifyEvent.preventDefault();
+        const verifySubmit = $("#phone-link-verify-submit");
+        const token = new FormData(verifyEvent.currentTarget).get("token").trim();
+        if (!/^\d{6,10}$/.test(token)) { $("#phone-link-verify-message").textContent = "Enter the numeric verification code."; return; }
+        verifySubmit.disabled = true;
+        $("#phone-link-verify-message").textContent = "Verifying and linking…";
+        try {
+          const verified = await supabaseClient.auth.verifyOtp({ phone: phone, token: token, type: "phone_change" });
+          if (verified.error) throw verified.error;
+          location.reload();
+        } catch (error) {
+          $("#phone-link-verify-message").textContent = error && error.message ? error.message : "Phone verification failed.";
+          verifySubmit.disabled = false;
+        }
+      };
+    } catch (error) {
+      status.textContent = error && error.message ? error.message : "Could not request phone verification.";
+      submit.disabled = false;
+    }
+  };
+}
+
 supabaseClient.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT") location.reload(); });
 const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(n)||0);
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
