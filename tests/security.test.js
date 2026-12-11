@@ -234,3 +234,14 @@ test('credit score and payment backup records reject invalid ranges and statuses
   raw.creditPayments = [{ accountName: 'Card', amount: 35, date: '2026-12-07', status: 'Guaranteed' }];
   assert.throws(function () { Security.parseBackupText(JSON.stringify(raw)); }, /creditPayments collection is invalid/);
 });
+
+
+test('phone OTP sign-in is restricted to existing accounts and phone linking preserves the signed-in account', function () {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(html.includes('id="auth-phone-toggle"'), 'phone sign-in option should be available');
+  assert.ok(html.includes('signInWithOtp({ phone: pendingPhone, options: { shouldCreateUser: false } })'), 'phone sign-in must not create a new user');
+  assert.ok(html.includes('verifyOtp({ phone: pendingPhone, token: token, type: "sms" })'), 'phone sign-in must verify the SMS OTP');
+  assert.ok(html.includes('updateUser({ phone: phone })'), 'phone linking must require an authenticated account');
+  assert.ok(html.includes('type: "phone_change"'), 'phone linking must verify the phone-change OTP');
+  assert.ok(html.includes('signInWithPassword({ email: values.email.trim(), password: values.password })'), 'email/password fallback must remain available');
+});
