@@ -303,7 +303,7 @@ test('phone authentication is the default and email remains the backup while App
   assert.ok(html.includes('function renderAuth(mode = "signin", message = "", method = "phone")'), 'phone authentication must be the default sign-in screen');
   assert.ok(html.includes('id="auth-email-toggle"'), 'phone screen must offer email/password as a backup');
   assert.ok(html.includes('id="auth-phone-toggle"'), 'email screen must retain a route back to phone sign-in');
-  assert.ok(html.includes('Apple sign-in is planned but not enabled yet.'), 'Apple must be clearly marked as pending');
+  assert.ok(html.includes('Apple sign-in is deferred until developer setup is available.'), 'Apple must be clearly marked as pending');
   assert.ok(!html.includes('id="auth-apple"'), 'no active Apple sign-in control may be shown before provider setup');
   assert.ok(!html.includes('signInWithOAuth({'), 'deferred Apple OAuth must not be callable from the sign-in UI');
   assert.ok(html.includes('signInWithPassword({ email: values.email.trim(), password: values.password })'), 'email/password backup must remain functional');
