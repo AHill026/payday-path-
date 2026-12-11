@@ -128,29 +128,11 @@ async function signInWithPasskey(statusElement) {
     if (button) button.disabled = false;
   }
 }
-async function signInWithApple(statusElement) {
-  const button = $("#auth-apple");
-  if (button) button.disabled = true;
-  statusElement.textContent = "Connecting to Apple…";
-  try {
-    const result = await supabaseClient.auth.signInWithOAuth({
-      provider: "apple",
-      options: { redirectTo: location.origin + location.pathname }
-    });
-    if (result.error) throw result.error;
-    // Supabase redirects the browser to Apple; successful OAuth returns to this page.
-  } catch (error) {
-    statusElement.textContent = error && error.message
-      ? error.message
-      : "Apple sign-in could not be started. Check the Apple provider settings in Supabase.";
-    if (button) button.disabled = false;
-  }
-}
-function renderAuth(mode = "signin", message = "", method = "email") {
+function renderAuth(mode = "signin", message = "", method = "phone") {
   $("#nav").innerHTML = "";
   $("#auth-status").innerHTML = "";
   if (method === "phone") {
-    $("#app").innerHTML = '<section class="card hero"><h2>Sign in with your phone</h2><p class="muted">Sign in or create a Payday Path account with a verified phone number.</p><div id="phone-auth-step"></div><p id="auth-message" class="muted" role="status"></p><button type="button" class="secondary" id="auth-email-toggle">Use email and password instead</button><button type="button" class="secondary" id="auth-apple">Continue with Apple</button><button type="button" class="secondary" id="auth-passkey">Sign in with an existing passkey</button><small class="note">Passkey sign-in works only after you register one while signed in. If this is your first time, use email or phone sign-in, then create your passkey in Security. Phone test numbers use a fixed code configured in Supabase.</small></section>';
+    $("#app").innerHTML = '<section class="card hero"><h2>Sign in with your phone</h2><p class="muted">Sign in or create a Payday Path account with a verified phone number.</p><div id="phone-auth-step"></div><p id="auth-message" class="muted" role="status"></p><button type="button" class="secondary" id="auth-email-toggle">Use email and password instead</button><p class="muted">Apple sign-in is planned but not enabled yet.</p><button type="button" class="secondary" id="auth-passkey">Sign in with an existing passkey</button><small class="note">Passkey sign-in works only after you register one while signed in. If this is your first time, use email or phone sign-in, then create your passkey in Security. Phone test numbers use a fixed code configured in Supabase.</small></section>';
     const status = $("#auth-message");
     let pendingPhone = "";
     function showPhoneRequest() {
@@ -199,15 +181,14 @@ function renderAuth(mode = "signin", message = "", method = "email") {
       $("#phone-change-number").onclick = () => { status.textContent = ""; showPhoneRequest(); };
     }
     $("#auth-email-toggle").onclick = () => renderAuth("signin", "", "email");
-    $("#auth-apple").onclick = () => signInWithApple(status);
-    showPhoneRequest();
+        showPhoneRequest();
     if (message) status.textContent = message;
     const passkeyButton = $("#auth-passkey");
     if (!passkeyAvailable()) passkeyButton.hidden = true;
     passkeyButton.onclick = () => signInWithPasskey(status);
     return;
   }
-  $("#app").innerHTML = '<section class="card hero"><h2>Secure sign in</h2><p class="muted">Sign in to keep your Payday Path data separated by account and authorize your own Sandbox bank connections.</p><form id="auth-form"><label>Email address</label><input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"><label>Password</label><input name="password" type="password" autocomplete="' + (mode === "signup" ? "new-password" : "current-password") + '" minlength="8" required><div class="actions"><button id="auth-submit" type="button">' + (mode === "signup" ? "Create free account" : "Sign in") + '</button></div></form><p id="auth-message" class="muted" role="status"></p>' + (mode === "signin" ? '<button type="button" class="secondary" id="auth-forgot-password">Forgot password?</button>' : '') + '<button type="button" class="secondary" id="auth-toggle">' + (mode === "signup" ? "Already have an account? Sign in" : "New to Payday Path? Create an account") + '</button><button type="button" class="secondary" id="auth-phone-toggle">Sign in with phone</button><button type="button" class="secondary" id="auth-apple">Continue with Apple</button><button type="button" class="secondary" id="auth-passkey">Sign in with an existing passkey</button><small class="note">Passkey sign-in works only after you register one while signed in. If this is your first time, sign in with email or phone, then open Security and create your passkey.</small></section>';
+  $("#app").innerHTML = '<section class="card hero"><h2>Secure sign in</h2><p class="muted">Sign in to keep your Payday Path data separated by account and authorize your own Sandbox bank connections.</p><form id="auth-form"><label>Email address</label><input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"><label>Password</label><input name="password" type="password" autocomplete="' + (mode === "signup" ? "new-password" : "current-password") + '" minlength="8" required><div class="actions"><button id="auth-submit" type="button">' + (mode === "signup" ? "Create free account" : "Sign in") + '</button></div></form><p id="auth-message" class="muted" role="status"></p>' + (mode === "signin" ? '<button type="button" class="secondary" id="auth-forgot-password">Forgot password?</button>' : '') + '<button type="button" class="secondary" id="auth-toggle">' + (mode === "signup" ? "Already have an account? Sign in" : "New to Payday Path? Create an account") + '</button><button type="button" class="secondary" id="auth-phone-toggle">Sign in with phone</button><p class="muted">Apple sign-in is planned but not enabled yet.</p><button type="button" class="secondary" id="auth-passkey">Sign in with an existing passkey</button><small class="note">Passkey sign-in works only after you register one while signed in. If this is your first time, sign in with email or phone, then open Security and create your passkey.</small></section>';
   const status = $("#auth-message");
   if (message) status.textContent = message;
   const passkeyButton = $("#auth-passkey");
@@ -267,10 +248,9 @@ function renderAuth(mode = "signin", message = "", method = "email") {
       }
     };
   }
-  $("#auth-toggle").onclick = () => renderAuth(mode === "signup" ? "signin" : "signup");
+  $("#auth-toggle").onclick = () => renderAuth(mode === "signup" ? "signin" : "signup", "", "email");
   $("#auth-phone-toggle").onclick = () => renderAuth("signin", "", "phone");
-  $("#auth-apple").onclick = () => signInWithApple(status);
-}
+  }
 let sessionResult;
 try { sessionResult = await supabaseClient.auth.getSession(); }
 catch {
