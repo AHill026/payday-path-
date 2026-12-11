@@ -313,18 +313,17 @@ test('phone authentication is the default and email remains the backup while App
 
 test('PP-CLOUD-T01: private financial data migration enforces per-user RLS and versioned writes', function () {
   const migration = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', '20261211000100_user_financial_data.sql'), 'utf8');
-  assert.match(migration, /references auth\\.users\\(id\\) on delete cascade/i);
-  assert.match(migration, /enable row level security/i);
-  assert.match(migration, /using \\(auth\\.uid\\(\\) = user_id\\)/i);
-  assert.match(migration, /with check \\(auth\\.uid\\(\\) = user_id\\)/i);
-  assert.match(migration, /security invoker/i);
-  assert.match(migration, /stored\\.version = p_expected_version/i);
-  assert.match(migration, /DATA_VERSION_CONFLICT/i);
-  assert.match(migration, /octet_length\\(p_data::text\\) > 1048576/i);
-  assert.match(migration, /grant execute .* to authenticated/i);
-  assert.doesNotMatch(migration, /service_role/i);
+  assert.ok(migration.includes('references auth.users(id) on delete cascade'));
+  assert.ok(migration.includes('enable row level security'));
+  assert.ok(migration.includes('using (auth.uid() = user_id)'));
+  assert.ok(migration.includes('with check (auth.uid() = user_id)'));
+  assert.ok(migration.includes('security invoker'));
+  assert.ok(migration.includes('stored.version = p_expected_version'));
+  assert.ok(migration.includes('DATA_VERSION_CONFLICT'));
+  assert.ok(migration.includes('octet_length(p_data::text) > 1048576'));
+  assert.ok(migration.includes('grant execute on function public.save_my_financial_data(jsonb, bigint) to authenticated'));
+  assert.ok(!migration.includes('service_role'));
 });
-
 test('PP-CLOUD-T02: browser cloud sync uses authenticated Supabase APIs and never embeds database URLs', function () {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   assert.ok(html.includes("from('user_financial_data').select('data,version')"));
