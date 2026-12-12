@@ -11,7 +11,7 @@ This application lives entirely in the `appleforge-ai/` directory of the shared 
 - Cloudflare Worker name: `appleforge-ai-preview`
 - Production deployment: not configured or authorized
 
-## First milestone
+## Current interface milestone
 
 The current interface is a browser-local demo. It includes:
 - Overview dashboard and project list
@@ -20,15 +20,20 @@ The current interface is a browser-local demo. It includes:
 - Snapshot metadata and a guarded rollback placeholder
 - Settings and integration status
 
-Important limitations:
-- Browser localStorage is the only persistence.
-- Approval decisions do not apply code changes.
-- Snapshot records do not contain source files.
-- Rollback does not restore code.
-- GitHub is not connected yet; the Payday Path repository is only a read-only integration target in the interface.
-- No authentication, multi-user storage, repository writes, or deployments are enabled.
+Approvals do not apply code changes. Snapshot records do not yet contain source files. GitHub is not connected yet.
 
-These limitations are intentionally visible in the interface. Do not treat this milestone as production-ready.
+## Supabase setup (separate Appleforge project only)
+
+Create a dedicated Supabase project for Appleforge AI. Do not apply this migration to Payday Path's database.
+
+1. In the Appleforge Supabase project's SQL Editor, run `supabase/migrations/0001_appleforge_core.sql`.
+2. In the project API settings, copy the Project URL and publishable/anon key.
+3. Add them to local environment variables using `.env.example` as the template.
+4. Never use a service-role key in a `NEXT_PUBLIC_*` variable or commit any secret.
+
+The migration creates only `appleforge_*` tables and enables row-level security. Each authenticated user can access only their own projects, proposals, and snapshots.
+
+The Supabase client helper is in `lib/supabase.ts`. The current dashboard remains in local-demo mode until the dedicated Supabase project is provisioned and authentication/data loading is connected and tested.
 
 ## Local development
 
@@ -43,16 +48,16 @@ Open http://localhost:3000.
 
 ## Cloudflare preview
 
-This project uses the Next.js App Router and the OpenNext Cloudflare adapter.
+This project uses the Next.js App Router and OpenNext Cloudflare adapter.
 
 ```bash
 npm install
 npm run cf:preview
 ```
 
-The preview command runs locally in the Cloudflare Workers runtime. It does not publish the application.
+This previews locally in the Cloudflare Workers runtime; it does not publish the app.
 
-Deployment is intentionally separate and is not authorized by this initial commit:
+Deployment is intentionally separate and is not authorized:
 
 ```bash
 npm run cf:deploy
@@ -62,14 +67,14 @@ Do not run the deploy command without explicit approval.
 
 ## Environment variables
 
-Copy `.env.example` to `.env.local` only if a later server-side GitHub read-only integration requires it. Never commit real tokens or secrets.
+Use a dedicated Appleforge Supabase project for `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. These are public client configuration values; the anon/publishable key is protected by row-level security. Never expose a service-role key.
 
 ## Next milestones
 
-1. Install dependencies and verify a production build.
-2. Add authenticated user identity and durable storage.
-3. Implement read-only GitHub repository inspection.
-4. Replace snapshot metadata with actual versioned source snapshots.
+1. Provision dedicated Supabase project and apply the isolated schema.
+2. Implement and test authentication plus persistent project/approval data.
+3. Add read-only GitHub repository inspection.
+4. Replace metadata snapshots with actual versioned source snapshots.
 5. Implement an enforceable approval service before any mutating operation.
 6. Add explicit, separately permissioned deployment workflows.
 
